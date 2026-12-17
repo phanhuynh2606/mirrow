@@ -1,6 +1,6 @@
 //! UI languages as gettext `.po` files. English texts are the keys (`msgid`); a language file
 //! gives their translations (`msgstr`). Built in: English, `id.po` (Bahasa Indonesia) and
-//! `zh_CN.po` (Simplified Chinese), `ja.po` (Japanese), from `ZenshiroDev/resources/lang`. More languages, or fixes to a built-in one, are `<code>.po`
+//! `zh_CN.po` (Simplified Chinese), `ja.po` (Japanese), `vi.po` (Vietnamese), from `ZenshiroDev/resources/lang`. More languages, or fixes to a built-in one, are `<code>.po`
 //! files in a `lang` folder next to ZenLink.exe or in `%LOCALAPPDATA%\ZenLink-Next\lang`;
 //! ZenLink lists them in Settings without a rebuild. `ZenshiroDev/resources/lang/README.md`
 //! explains how to translate.
@@ -21,6 +21,10 @@ const BUILT_IN: &[(&str, &str)] = &[
     (
         "ja",
         include_str!("../../../ZenshiroDev/resources/lang/ja.po"),
+    ),
+    (
+        "vi",
+        include_str!("../../../ZenshiroDev/resources/lang/vi.po"),
     ),
 ];
 
@@ -275,6 +279,13 @@ mod tests {
         let (m, name) = parse(BUILT_IN[2].1);
         assert_eq!(name.as_deref(), Some("日本語"));
         assert_eq!(m.get("Start").map(String::as_str), Some("開始"));
+    }
+
+    #[test]
+    fn built_in_vietnamese_loads() {
+        let (m, name) = parse(BUILT_IN[3].1);
+        assert_eq!(name.as_deref(), Some("Tiếng Việt"));
+        assert_eq!(m.get("Start").map(String::as_str), Some("Bắt đầu"));
     }
 
     #[test]
