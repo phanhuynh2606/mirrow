@@ -4,11 +4,14 @@
 # first the native DLLs (Portable.exe unpacks and loads them), then the exe that embeds them.
 name: Release build
 
+# A pushed tag v* builds and publishes a GitHub Release; Run workflow by hand only builds (artifacts).
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # create the Release on a tag
 
 jobs:
   build:
@@ -118,3 +121,10 @@ jobs:
         with:
           name: release
           path: out/release/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/release/*
+          generate_release_notes: true

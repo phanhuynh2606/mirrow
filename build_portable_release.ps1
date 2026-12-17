@@ -101,8 +101,10 @@ if ($LASTEXITCODE) { throw "cargo failed" }
 # CARGO_TARGET_DIR lets the release build while a dev ZenLink.exe from
 # target\ is open (Windows locks a running exe).
 $rustTarget = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $root "target" }
-$rustExe = Join-Path $rustTarget "$cargoProfile\ZenLink.exe"
-Copy-Item $rustExe $app
+# Cargo builds Mirrow.exe (rebrand); installed copies keep the ZenLink.exe name that
+# install.rs, ZenLink.iss and the scripts expect.
+$rustExe = Join-Path $rustTarget "$cargoProfile\Mirrow.exe"
+Copy-Item $rustExe (Join-Path $app "ZenLink.exe")
 # Sound (AAC) and the AirPlay session key, beside the exe (Portable.exe packs them in).
 Copy-Item "$root\ZenshiroDev\resources\windows\native\zlaac\zlaac.dll" $app
 Copy-Item "$root\ZenshiroDev\resources\windows\native\playfair\playfair.dll" $app
@@ -124,7 +126,7 @@ Write-Host "[2/3] Building the portable single-file ZenLink.exe..." -ForegroundC
 $portableTarget = Join-Path $rustTarget "portable"
 & cargo build --profile $cargoProfile --manifest-path Cargo.toml -p zenlink-app --features portable --target-dir $portableTarget --config $remap
 if ($LASTEXITCODE) { throw "cargo (portable) failed" }
-Copy-Item (Join-Path $portableTarget "$cargoProfile\ZenLink.exe") (Join-Path $release "ZenLink-v$Version-Portable.exe")
+Copy-Item (Join-Path $portableTarget "$cargoProfile\Mirrow.exe") (Join-Path $release "ZenLink-v$Version-Portable.exe")
 Invoke-Sign @(Join-Path $release "ZenLink-v$Version-Portable.exe")
 
 Write-Host "[3/3] Building the installers and the source zip..." -ForegroundColor Magenta
