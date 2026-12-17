@@ -10,7 +10,7 @@ set "ROOT=%CD%\"
 set "TARGET=%ROOT%Start ZenLink.bat"
 set "STYLE=7"
 rem The icon: ZenLink.exe's own in a packaged copy, ZenshiroDev\resources in a source checkout.
-set "ICON=%ROOT%ZenshiroDev\resources\assets\zenlink.ico"
+set "ICON=%ROOT%ZenshiroDev\resources\assets\mirrow.ico"
 rem A packaged copy (no source code) starts ZenLink.exe directly.
 if exist "%ROOT%ZenLink.exe" if not exist "%ROOT%Cargo.toml" (
     set "TARGET=%ROOT%ZenLink.exe"

@@ -21,7 +21,7 @@ fn windows_resources() {
         return;
     }
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    let icon = manifest.join("../../ZenshiroDev/resources/assets/zenlink.ico");
+    let icon = manifest.join("../../ZenshiroDev/resources/assets/mirrow.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
     let Some(rc) = find_rc() else {
         println!("cargo:warning=rc.exe not found: ZenLink.exe is built without an icon");
