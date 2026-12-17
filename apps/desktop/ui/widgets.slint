@@ -47,7 +47,7 @@ export component Glass inherits Rectangle {
 
 export component Icon inherits Text {
     font-family: Theme.icons;
-    font-size: 15px;
+    font-size: Theme.fs-title;
     color: Theme.text;
     horizontal-alignment: center;
     vertical-alignment: center;
@@ -109,12 +109,12 @@ export component GlassButton inherits Rectangle {
         if icon != "": Icon {
             text: icon;
             // Sized for the 32px button: icon fills ~half, centred.
-            font-size: 15px;
+            font-size: Theme.fs-title;
             color: primary ? Theme.btn-text : active ? Theme.accent : Theme.text;
         }
         if label != "": Text {
             text: label;
-            font-size: 12.5px;
+            font-size: Theme.fs-body;
             font-weight: primary ? 600 : 500;
             color: primary ? Theme.btn-text : active ? Theme.accent : Theme.text;
             vertical-alignment: center;
@@ -176,7 +176,7 @@ export component Seg inherits Rectangle {
         animate background { duration: 150ms; }
         Text {
             text: root.labels[i];
-            font-size: 12px;
+            font-size: Theme.fs-body;
             font-weight: root.value == opt ? 600 : 400;
             color: root.value == opt ? Theme.text : Theme.text-2;
             horizontal-alignment: center;
@@ -279,8 +279,8 @@ export component Row inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         horizontal-stretch: 1;
-        Text { text: label; font-size: 12.5px; color: Theme.text; wrap: word-wrap; }
-        if hint != "": Text { text: hint; font-size: 11px; color: Theme.text-3; wrap: word-wrap; }
+        Text { text: label; font-size: Theme.fs-body; color: Theme.text; wrap: word-wrap; }
+        if hint != "": Text { text: hint; font-size: Theme.fs-caption; color: Theme.text-3; wrap: word-wrap; }
     }
     @children
 }
@@ -291,6 +291,7 @@ export global UiTest {
 }
 
 // Settings card: title, an (i) button that expands the explanation, content.
+// `icon` and the tints are kept for callers but no longer drawn (flatter cards).
 export component Card inherits Glass {
     in property <string> title;
     in property <string> info;
@@ -311,21 +312,9 @@ export component Card inherits Glass {
         spacing: 10px;
         HorizontalLayout {
             spacing: 9px;
-            if root.icon != "": Rectangle {
-                width: 26px;
-                height: 26px;
-                border-radius: 8px;
-                background: @linear-gradient(145deg, root.tint-a 0%, root.tint-b 100%);
-                border-width: 1px;
-                border-color: #ffffff59;
-                drop-shadow-blur: 6px;
-                drop-shadow-offset-y: 2px;
-                drop-shadow-color: root.tint-b.with-alpha(0.35);
-                Icon { text: root.icon; font-size: 13px; color: white; }
-            }
             Text {
                 text: root.title;
-                font-size: 13.5px;
+                font-size: Theme.fs-sub;
                 font-weight: 650;
                 color: Theme.text;
                 vertical-alignment: center;
@@ -338,7 +327,7 @@ export component Card inherits Glass {
                 height: 24px;
                 border-radius: 12px;
                 background: root.open ? Theme.fill-hover : itA.has-hover ? Theme.hover : transparent;
-                Icon { text: "\u{E946}"; font-size: 12px; color: root.open ? Theme.text : Theme.text-3; }
+                Icon { text: "\u{E946}"; font-size: Theme.fs-body; color: root.open ? Theme.text : Theme.text-3; }
                 itA := TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } }
             }
             Rectangle {
@@ -346,7 +335,7 @@ export component Card inherits Glass {
                 height: 24px;
                 border-radius: 12px;
                 background: itC.has-hover ? Theme.hover : transparent;
-                Icon { text: root.collapsed ? "\u{E70D}" : "\u{E70E}"; font-size: 11px; color: Theme.text-3; }
+                Icon { text: root.collapsed ? "\u{E70D}" : "\u{E70E}"; font-size: Theme.fs-caption; color: Theme.text-3; }
                 itC := TouchArea { mouse-cursor: pointer; clicked => { root.collapsed = !root.collapsed; } }
             }
         }
@@ -354,7 +343,7 @@ export component Card inherits Glass {
         // text is a direct child of the card's layout: wrapped text nested
         // in another element or layout was measured too short, and the card
         // content overlapped the next card.
-        if root.open && !root.collapsed: Text { text: root.info; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+        if root.open && !root.collapsed: Text { text: root.info; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
         if root.open && !root.collapsed: Rectangle { height: 1px; background: Theme.line; }
         // Folded cards keep their content (and its state) but take no room:
         // a clipped box of height 0 (a layout's max-height can't go below
@@ -414,8 +403,8 @@ export component Chip inherits Rectangle {
         padding-right: root.label == "" ? 10px : 12px;
         spacing: 6px;
         alignment: center;
-        Icon { text: root.icon; font-size: 14px; }
-        if root.label != "": Text { text: root.label; font-size: 12.5px; color: Theme.text; vertical-alignment: center; }
+        Icon { text: root.icon; font-size: Theme.fs-sub; }
+        if root.label != "": Text { text: root.label; font-size: Theme.fs-body; color: Theme.text; vertical-alignment: center; }
     }
     in property <string> tip;
     ta := TouchArea {
@@ -480,19 +469,19 @@ export component TrafficLights inherits HorizontalLayout {
     }
 }
 
-// Language picker: segments for up to 6 languages, a dropdown for more.
+// Language picker: segments for up to 3 languages, a dropdown for more (4 names already overlapped).
 export component LangPicker inherits Rectangle {
     in property <string> value;
     callback changed(string);
     height: 30px;
-    if I18n.codes.length <= 6: Seg {
+    if I18n.codes.length <= 3: Seg {
         width: root.width;
         options: I18n.codes;
         labels: I18n.names;
         value: root.value;
         changed(v) => { root.changed(v); }
     }
-    if I18n.codes.length > 6: ComboBox {
+    if I18n.codes.length > 3: ComboBox {
         width: root.width;
         height: root.height;
         model: I18n.names;

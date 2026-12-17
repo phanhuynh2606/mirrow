@@ -35,6 +35,7 @@ export struct Prefs {
     lang: string,           // id | en
     fit: string,            // contain | cover | fill
     fit-window: bool,
+    phone-only: bool,       // while mirroring: only the picture, bars float over it on hover
     rotation: string,       // auto | 0 | 90 | 180 | 270
     crop-l: float, crop-t: float, crop-r: float, crop-b: float,
     audio-out: string,      // pc (Windows only) | device | both
@@ -75,6 +76,7 @@ component TopBar inherits Rectangle {
     in property <string> phase;
     in property <string> link;
     in property <string> stats;
+    in property <bool> stats-pinned;
     in property <bool> settings-open;
     in property <bool> menu-open;
     in property <bool> muted;
@@ -91,12 +93,20 @@ component TopBar inherits Rectangle {
     in property <bool> compact;
     in property <bool> maximized;
     in property <bool> fullscreen;
+    // Floating over the picture (phone-only look): narrower, so no wordmark or full screen button (F11 still works).
+    in property <bool> bare;
     property <bool> live: phase == "streaming";
     in property <string> need; // the device needs something before Start ("" = ready)
     property <bool> blocked: !live && phase != "connecting" && phase != "activating" && device != "" && need != "";
     property <bool> busy: phase == "connecting" || phase == "activating";
     // AirPlay receiver on, waiting for the device to pick it.
     in property <bool> listening;
+    property <bool> err: phase == "error" || blocked;
+    property <bool> pulsing: !live && !err && (busy || listening);
+    property <color> dot-color: live ? Theme.ok : err ? Theme.bad : pulsing ? Theme.warn : (device != "" ? Theme.ok.with-alpha(0.55) : Theme.text-3);
+    property <string> status-label: live ? I18n.t("Mirroring") : listening ? I18n.t("Waiting for the device") : busy ? I18n.t("Connecting…") : blocked ? I18n.t("Action needed") : phase == "error" ? I18n.t("Connection error") : I18n.t("Ready");
+    property <string> device-line: device == "" ? I18n.t("No device") : device + (link == "" ? "" : "  ·  " + link);
+    property <string> status-tip: (compact && device != "" ? (device-line + " — ") : "") + status-label + (stats != "" ? ("\n" + stats) : "");
     height: 46px;
     // Empty header space moves the window; double-click maximises.
     TouchArea {
@@ -107,14 +117,15 @@ component TopBar inherits Rectangle {
         }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: 7px;
-        padding-bottom: 7px;
+        padding-left: root.bare ? 6px : Theme.sp-3;
+        padding-right: Theme.sp-3;
+        padding-top: root.bare ? 4px : 7px;
+        padding-bottom: root.bare ? 4px : 7px;
         spacing: 6px;
         alignment: stretch;
-        // App identity: always visible, the wordmark only when there is room.
-        VerticalLayout {
+        // App identity, status and the less used buttons stay out of the
+        // small floating pill (phone-only look).
+        if !root.bare: VerticalLayout {
             alignment: center;
             Image {
                 source: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png");
@@ -122,57 +133,78 @@ component TopBar inherits Rectangle {
                 height: 24px;
             }
         }
-        Text {
+        if !root.bare: Text {
             text: "Mirrow";
-            font-size: 14px;
+            font-size: Theme.fs-sub;
             font-weight: 700;
             color: Theme.text;
             vertical-alignment: center;
         }
-        // Status: a dot when narrow (name in its tooltip), a pill otherwise.
-        if compact: VerticalLayout {
-          alignment: center;
-          Rectangle {
-            width: 10px;
-            height: 10px;
-            border-radius: 5px;
-            background: live ? Theme.accent : busy || blocked ? #f59e0b : #22c55e;
-            border-width: 2px;
-            border-color: Theme.dark ? #ffffff33 : #ffffffcc;
-          }
-        }
-        if !compact: VerticalLayout {
-          alignment: center;
-          Rectangle {
-            width: pillT.preferred-width + 16px;
-            height: 24px;
-            border-radius: 12px;
-            background: live ? Theme.accent-soft : Theme.raise;
-            border-width: 1px;
-            border-color: Theme.line;
-            pillT := Text {
-                text: live ? I18n.t("Mirroring") : listening ? I18n.t("Waiting for the device") : busy ? I18n.t("Connecting…") : blocked ? I18n.t("Action needed") : I18n.t("Ready");
-                font-size: 11px;
-                font-weight: 600;
-                color: live ? Theme.accent : Theme.text-2;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+        // Status dot (green = live, blinking yellow = connecting, red = error) + device/hover stats.
+        if !root.bare: status-box := Rectangle {
+            horizontal-stretch: compact ? 0 : 1;
+            min-width: compact ? 22px : 0px;
+            HorizontalLayout {
+                spacing: Theme.sp-2;
+                alignment: LayoutAlignment.start;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 18px;
+                        height: 18px;
+                        border-radius: 9px;
+                        background: (live || pulsing || err) ? dot-color.with-alpha(0.2) : transparent;
+                        opacity: root.pulsing ? 0.35 + 0.65 * (0.5 + 0.5 * cos(animation-tick() / 1s * 360deg)) : 1;
+                        Rectangle {
+                            width: 9px;
+                            height: 9px;
+                            border-radius: 4.5px;
+                            background: root.dot-color;
+                            border-width: 1px;
+                            border-color: Theme.dark ? #ffffff33 : #ffffffcc;
+                        }
+                    }
+                }
+                if !compact: VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    if !((status-ta.has-hover || root.stats-pinned) && stats != ""): Text {
+                        text: root.device-line;
+                        font-size: Theme.fs-caption;
+                        color: Theme.text-2;
+                        overflow: elide;
+                    }
+                    if (status-ta.has-hover || root.stats-pinned) && stats != "": Text {
+                        text: stats;
+                        font-size: Theme.fs-caption;
+                        color: Theme.text-2;
+                        overflow: elide;
+                        font-family: "Cascadia Mono";
+                    }
+                }
             }
-          }
-        }
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            min-width: 0px;
-            if !compact: Text {
-                text: device == "" ? I18n.t("No device") : device + (link == "" ? "" : "  ·  " + link);
-                font-size: 11.5px;
-                color: Theme.text-2;
-                overflow: elide;
+            status-ta := TouchArea {
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                        root.window-action("drag");
+                    }
+                }
+                changed has-hover => {
+                    if self.has-hover {
+                        Tip.text = root.status-tip;
+                        Tip.x = root.absolute-position.x + status-box.x + min(status-box.width, 160px) / 2;
+                        Tip.top = root.absolute-position.y + status-box.y;
+                        Tip.bottom = root.absolute-position.y + status-box.y + status-box.height;
+                        Tip.shown = true;
+                    } else if Tip.text == root.status-tip {
+                        Tip.shown = false;
+                    }
+                }
             }
-            if stats != "": Text { text: stats; font-size: 10.5px; color: Theme.text-3; overflow: elide; font-family: "Cascadia Mono"; }
         }
-        GlassButton {
+        if compact && !root.bare: Rectangle { horizontal-stretch: 1; min-width: 0px; }
+        if !root.bare: GlassButton {
             y: (parent.height - self.height) / 2;
             icon: "\u{E72C}";
             label: compact ? "" : I18n.t("Restart");
@@ -201,20 +233,20 @@ component TopBar inherits Rectangle {
             active: !muted;
             clicked => { root.mute(); }
         }
-        if !compact: GlassButton {
+        if !compact && !root.bare: GlassButton {
             y: (parent.height - self.height) / 2;
             icon: "\u{E7AD}";
             clicked => { root.rotate(); }
             tip: I18n.t("Rotate view");
         }
-        if !compact: GlassButton {
+        if !compact && !root.bare: GlassButton {
             y: (parent.height - self.height) / 2;
             label: fit == "contain" ? "AUTO" : fit == "cover" ? "EDGE" : "FILL";
             tip: I18n.t("View mode: Auto-Fit / Edge-to-Edge / Stretch");
             active: true;
             clicked => { root.fit-next(); }
         }
-        GlassButton {
+        if !root.bare: GlassButton {
             y: (parent.height - self.height) / 2;
             icon: root.fullscreen ? "\u{E73F}" : "\u{E740}";
             active: root.fullscreen;
@@ -254,10 +286,27 @@ component BottomBar inherits Rectangle {
     in property <bool> compact;
     // Android: its own buttons (Back, Home, Recents, panels, volume, power).
     in property <bool> android;
+    in property <bool> shown: true;
+    out property <length> dock-x: dock.absolute-position.x;
+    out property <length> dock-y: dock.absolute-position.y;
+    out property <length> dock-w: dock.width;
+    out property <length> dock-h: dock.height;
+    out property <length> natural-w: row.min-width;
+    property <float> t: root.shown ? 1 : 0;
+    animate t { duration: 180ms; easing: ease-out; }
+    opacity: self.t;
+    visible: self.t > 0.01;
+    changed shown => {
+        if !self.shown && Tip.bottom >= root.y {
+            Tip.shown = false;
+        }
+    }
     height: 46px;
     dock := Glass {
+        strong: true;
         width: min(root.width, row.min-width);
         x: (root.width - self.width) / 2;
+        y: 10px * (1 - root.t);
         height: root.height;
         border-radius: self.height / 2;
         fl := Flickable {
@@ -331,7 +380,7 @@ component FlowStep inherits Rectangle {
             if state == "done" || state == "failed": Text {
                 text: state == "done" ? "\u{E73E}" : "\u{E711}";
                 font-family: Theme.icons;
-                font-size: 11px;
+                font-size: Theme.fs-caption;
                 color: #101010;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -350,8 +399,8 @@ component FlowStep inherits Rectangle {
         }
         VerticalLayout {
             spacing: 3px;
-            Text { text: title; font-size: 13.5px; font-weight: 600; color: state == "todo" ? Theme.text-3 : state == "active" ? c : Theme.text; }
-            Text { text: sub; font-size: 11.5px; color: state == "active" ? Theme.text : Theme.text-3; wrap: word-wrap; }
+            Text { text: title; font-size: Theme.fs-sub; font-weight: 600; color: state == "todo" ? Theme.text-3 : state == "active" ? c : Theme.text; }
+            Text { text: sub; font-size: Theme.fs-caption; color: state == "active" ? Theme.text : Theme.text-3; wrap: word-wrap; }
         }
     }
     if !last: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
@@ -374,10 +423,10 @@ component HowTo inherits VerticalLayout {
                 background: Theme.accent.with-alpha(0.16);
                 border-width: 1px;
                 border-color: Theme.accent.with-alpha(0.55);
-                Text { text: "\{i + 1}"; font-size: 11.5px; font-weight: 700; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: "\{i + 1}"; font-size: Theme.fs-caption; font-weight: 700; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; }
             }
         }
-        Text { text: s; font-size: 12.5px; color: Theme.text-2; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+        Text { text: s; font-size: Theme.fs-body; color: Theme.text-2; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
     }
 }
 
@@ -524,16 +573,16 @@ component Placeholder inherits Rectangle {
                         alignment: center;
                         Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: root.tone; }
                     }
-                    Text { text: device; font-size: 12px; font-weight: 600; color: Theme.text; vertical-alignment: center; }
+                    Text { text: device; font-size: Theme.fs-body; font-weight: 600; color: Theme.text; vertical-alignment: center; }
                     Text { text: "·"; color: Theme.text-3; vertical-alignment: center; }
-                    Text { text: need != "" ? root.need-label : wifi ? I18n.t("Ready · Wi-Fi") : I18n.t("Ready"); font-size: 12px; font-weight: 600; color: root.tone; vertical-alignment: center; }
+                    Text { text: need != "" ? root.need-label : wifi ? I18n.t("Ready · Wi-Fi") : I18n.t("Ready"); font-size: Theme.fs-body; font-weight: 600; color: root.tone; vertical-alignment: center; }
                 }
             }
         }
         Text {
             text: listening ? I18n.t("Waiting for the iPhone / iPad")
                 : device == "" ? I18n.t("Plug in an iPhone or iPad") : need != "" ? root.need-title : I18n.f("{device} ready", device);
-            font-size: 20px;
+            font-size: Theme.fs-hero;
             font-weight: 700;
             color: Theme.text;
             horizontal-alignment: center;
@@ -542,7 +591,7 @@ component Placeholder inherits Rectangle {
             text: message != "" ? message
                 : device != "" && need != "" ? root.need-hint
                 : I18n.t("Unlock it, then press Start mirroring.");
-            font-size: 12.5px;
+            font-size: Theme.fs-body;
             color: message != "" ? #ff8a80 : Theme.text-2;
             horizontal-alignment: center;
             wrap: word-wrap;
@@ -565,7 +614,7 @@ component Placeholder inherits Rectangle {
                     spacing: 8px;
                     Text {
                         text: I18n.t("Windows Firewall blocks Mirrow, so the iPhone/iPad cannot connect. Press the button below, then choose Yes.");
-                        font-size: 12px;
+                        font-size: Theme.fs-body;
                         color: Theme.text;
                         wrap: word-wrap;
                     }
@@ -573,7 +622,7 @@ component Placeholder inherits Rectangle {
                         alignment: LayoutAlignment.start;
                         GlassButton { primary: true; icon: "\u{E83D}"; label: I18n.t("Allow Mirrow on the network"); clicked => { root.allow-network(); } }
                     }
-                    if firewall-msg != "": Text { text: firewall-msg; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                    if firewall-msg != "": Text { text: firewall-msg; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                 }
             }
         }
@@ -611,12 +660,12 @@ component Placeholder inherits Rectangle {
                             alignment: center;
                             horizontal-stretch: 1;
                             spacing: 1px;
-                            Text { text: d.title; font-size: 12.5px; font-weight: 600; color: d.state == "offline" ? Theme.text-2 : Theme.text; overflow: elide; }
-                            Text { text: d.sub; font-size: 11px; color: Theme.text-3; overflow: elide; }
+                            Text { text: d.title; font-size: Theme.fs-body; font-weight: 600; color: d.state == "offline" ? Theme.text-2 : Theme.text; overflow: elide; }
+                            Text { text: d.sub; font-size: Theme.fs-caption; color: Theme.text-3; overflow: elide; }
                         }
                         if d.selected: VerticalLayout {
                             alignment: center;
-                            Text { text: "\u{E73E}"; font-family: Theme.icons; font-size: 12px; color: Theme.accent; }
+                            Text { text: "\u{E73E}"; font-family: Theme.icons; font-size: Theme.fs-body; color: Theme.accent; }
                         }
                         if d.state == "offline": VerticalLayout {
                             alignment: center;
@@ -625,7 +674,7 @@ component Placeholder inherits Rectangle {
                                 height: 26px;
                                 border-radius: 13px;
                                 background: forgetTa.has-hover ? (Theme.dark ? #ffffff1a : #0000001a) : transparent;
-                                Text { text: "\u{E711}"; font-family: Theme.icons; font-size: 10px; color: Theme.text-3; horizontal-alignment: center; vertical-alignment: center; }
+                                Text { text: "\u{E711}"; font-family: Theme.icons; font-size: Theme.fs-caption; color: Theme.text-3; horizontal-alignment: center; vertical-alignment: center; }
                                 forgetTa := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => { root.forget(d.id); }
@@ -702,13 +751,13 @@ component Placeholder inherits Rectangle {
                         : flow-step >= 4 ? I18n.t("Connected")
                         : device != "" ? I18n.f("Connecting to {device}", device)
                         : I18n.t("Connecting");
-                    font-size: 17px;
+                    font-size: Theme.fs-hero;
                     font-weight: 700;
                     color: Theme.text;
                     horizontal-stretch: 1;
                     overflow: elide;
                 }
-                Text { text: round(pct * 100) + "%"; font-size: 11.5px; color: Theme.text-3; vertical-alignment: center; font-family: "Cascadia Mono"; }
+                Text { text: round(pct * 100) + "%"; font-size: Theme.fs-caption; color: Theme.text-3; vertical-alignment: center; font-family: "Cascadia Mono"; }
             }
             Rectangle {
                 height: 4px;
@@ -732,7 +781,7 @@ component Placeholder inherits Rectangle {
                 spacing: 12px;
                 padding-top: 6px;
                 // Capped: a raw device error once spilled far below the card.
-                Text { text: message; font-size: 12.5px; color: #ff8a80; wrap: word-wrap; overflow: elide; max-height: 96px; }
+                Text { text: message; font-size: Theme.fs-body; color: #ff8a80; wrap: word-wrap; overflow: elide; max-height: 96px; }
                 HorizontalLayout {
                     alignment: end;
                     spacing: 8px;
@@ -774,13 +823,13 @@ component ModeCard inherits Rectangle {
                 height: 32px;
                 border-radius: 10px;
                 background: @linear-gradient(135deg, root.tint 0%, root.tint.darker(0.35) 100%);
-                Icon { text: root.icon; color: white; font-size: 15px; }
+                Icon { text: root.icon; color: white; font-size: Theme.fs-title; }
             }
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
-                Text { text: root.title; font-size: 14px; font-weight: 700; color: Theme.text; }
-                Text { text: root.tag; font-size: 11px; color: Theme.text-2; }
+                Text { text: root.title; font-size: Theme.fs-sub; font-weight: 700; color: Theme.text; }
+                Text { text: root.tag; font-size: Theme.fs-caption; color: Theme.text-2; }
             }
             if root.badge != "": VerticalLayout {
                 alignment: start;
@@ -789,7 +838,7 @@ component ModeCard inherits Rectangle {
                     width: badgeT.preferred-width + 14px;
                     border-radius: 10px;
                     background: root.tint.with-alpha(0.18);
-                    badgeT := Text { text: root.badge; font-size: 10.5px; font-weight: 700; color: Theme.dark ? root.tint : root.tint.darker(0.5); }
+                    badgeT := Text { text: root.badge; font-size: Theme.fs-caption; font-weight: 700; color: Theme.dark ? root.tint : root.tint.darker(0.5); }
                 }
             }
             // Radio dot.
@@ -813,17 +862,17 @@ component ModeCard inherits Rectangle {
                 }
             }
         }
-        Text { text: root.desc; font-size: 12px; color: Theme.text-2; wrap: word-wrap; }
+        Text { text: root.desc; font-size: Theme.fs-body; color: Theme.text-2; wrap: word-wrap; }
         for p in root.points: HorizontalLayout {
             spacing: 7px;
             Icon {
                 text: p.ok ? "\u{E73E}" : "\u{E711}";
-                font-size: 10px;
+                font-size: Theme.fs-caption;
                 width: 14px;
                 vertical-alignment: top;
                 color: p.ok ? Theme.ok : Theme.text-3;
             }
-            Text { text: p.text; font-size: 11.5px; color: p.ok ? Theme.text : Theme.text-2; wrap: word-wrap; horizontal-stretch: 1; }
+            Text { text: p.text; font-size: Theme.fs-caption; color: p.ok ? Theme.text : Theme.text-2; wrap: word-wrap; horizontal-stretch: 1; }
         }
     }
 }
@@ -852,8 +901,8 @@ component NoticeSheet inherits Rectangle {
         ncol := VerticalLayout {
             padding: 20px;
             spacing: 12px;
-            Text { text: root.title; font-size: 16px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
-            Text { text: root.body; font-size: 12px; color: Theme.text-2; wrap: word-wrap; }
+            Text { text: root.title; font-size: Theme.fs-title; font-weight: 800; color: Theme.text; wrap: word-wrap; }
+            Text { text: root.body; font-size: Theme.fs-body; color: Theme.text-2; wrap: word-wrap; }
             if root.ok != "" || root.cancel != "": HorizontalLayout {
                 alignment: end;
                 spacing: 8px;
@@ -898,11 +947,11 @@ component CloseDialog inherits Rectangle {
             HorizontalLayout {
                 spacing: 12px;
                 Image { source: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png"); width: 36px; height: 36px; }
-                Text { text: I18n.t("Close Mirrow?"); font-size: 16px; font-weight: 800; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                Text { text: I18n.t("Close Mirrow?"); font-size: Theme.fs-title; font-weight: 800; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
             }
             Text {
                 text: I18n.t("Mirrow can keep running in the system tray so your devices stay connected.");
-                font-size: 12px;
+                font-size: Theme.fs-body;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -924,14 +973,14 @@ component CloseDialog inherits Rectangle {
                     background: root.remember ? Theme.accent : transparent;
                     border-width: root.remember ? 0px : 1.5px;
                     border-color: Theme.text-3;
-                    if root.remember: Icon { text: "\u{E73E}"; font-size: 11px; color: white; }
+                    if root.remember: Icon { text: "\u{E73E}"; font-size: Theme.fs-caption; color: white; }
                 }
-                Text { text: I18n.t("Remember my choice"); font-size: 12px; color: Theme.text; vertical-alignment: center; }
+                Text { text: I18n.t("Remember my choice"); font-size: Theme.fs-body; color: Theme.text; vertical-alignment: center; }
             }
             }
             if root.remember: Text {
                 text: I18n.t("You can change this in Settings.");
-                font-size: 11px;
+                font-size: Theme.fs-caption;
                 color: Theme.text-3;
             }
             HorizontalLayout {
@@ -989,15 +1038,15 @@ component ModeChooser inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: I18n.t("How should Mirrow connect?"); font-size: 16px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
-                        Text { text: I18n.t("Nothing connects and no driver changes until you continue."); font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                        Text { text: I18n.t("How should Mirrow connect?"); font-size: Theme.fs-title; font-weight: 800; color: Theme.text; wrap: word-wrap; }
+                        Text { text: I18n.t("Nothing connects and no driver changes until you continue."); font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                     }
                     if root.cancelable: VerticalLayout { alignment: start; GlassButton { icon: "\u{E711}"; tip: I18n.t("Cancel"); clicked => { root.cancel(); } } }
                 }
                 // Inline on Home the language lives in Settings; keeps the stage uncrowded.
                 if !root.inline: HorizontalLayout {
                     spacing: 10px;
-                    Text { text: "Bahasa / Language"; font-size: 11.5px; color: Theme.text-2; vertical-alignment: center; }
+                    Text { text: "Bahasa / Language"; font-size: Theme.fs-caption; color: Theme.text-2; vertical-alignment: center; }
                     LangPicker {
                         width: 190px;
                         value: root.prefs.lang;
@@ -1039,7 +1088,7 @@ component ModeChooser inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { text: I18n.t("Connection"); font-size: 12px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: I18n.t("Connection"); font-size: Theme.fs-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                     Seg {
                         width: 240px;
                         options: ["wired", "wireless"];
@@ -1050,12 +1099,12 @@ component ModeChooser inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { text: I18n.t("Remember my choice"); font-size: 12px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: I18n.t("Remember my choice"); font-size: Theme.fs-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                     Toggle { checked: root.keep; toggled(v) => { root.keep = v; } }
                 }
                 if !root.inline: Text {
                     text: I18n.t("You can change it any time in Settings › Connection & driver. Changing it may need an app restart and reconnecting the cable.");
-                    font-size: 11px;
+                    font-size: Theme.fs-caption;
                     color: Theme.text-3;
                     wrap: word-wrap;
                 }
@@ -1133,7 +1182,7 @@ component PlatformCard inherits Rectangle {
                 alignment: center;
                 horizontal-stretch: 1;
                 spacing: 4px;
-                Text { text: root.title; font-size: 16px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
+                Text { text: root.title; font-size: Theme.fs-title; font-weight: 800; color: Theme.text; wrap: word-wrap; }
                 if root.badge != "": HorizontalLayout {
                     alignment: start;
                     Rectangle {
@@ -1141,7 +1190,7 @@ component PlatformCard inherits Rectangle {
                         width: badgeT.preferred-width + 14px;
                         border-radius: 10px;
                         background: root.tint.with-alpha(0.18);
-                        badgeT := Text { text: root.badge; font-size: 10.5px; font-weight: 700; color: Theme.dark ? root.tint : root.tint.darker(0.5); }
+                        badgeT := Text { text: root.badge; font-size: Theme.fs-caption; font-weight: 700; color: Theme.dark ? root.tint : root.tint.darker(0.5); }
                     }
                 }
             }
@@ -1166,11 +1215,11 @@ component PlatformCard inherits Rectangle {
                 }
             }
         }
-        Text { text: root.desc; font-size: 12px; color: Theme.text-2; wrap: word-wrap; }
+        Text { text: root.desc; font-size: Theme.fs-body; color: Theme.text-2; wrap: word-wrap; }
         for p in root.points: HorizontalLayout {
             spacing: 7px;
-            Icon { text: "\u{E73E}"; font-size: 10px; width: 14px; vertical-alignment: top; color: Theme.ok; }
-            Text { text: p; font-size: 11.5px; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
+            Icon { text: "\u{E73E}"; font-size: Theme.fs-caption; width: 14px; vertical-alignment: top; color: Theme.ok; }
+            Text { text: p; font-size: Theme.fs-caption; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
         }
     }
 }
@@ -1233,15 +1282,15 @@ component PlatformSelector inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
                             spacing: 6px;
-                            Text { text: I18n.t("Welcome to Mirrow"); font-size: 12px; font-weight: 600; color: Theme.accent; vertical-alignment: center; }
-                            Text { text: "v" + AppInfo.version; font-size: 9.5px; font-weight: 700; letter-spacing: 1px; color: Theme.text-2; vertical-alignment: center; }
+                            Text { text: I18n.t("Welcome to Mirrow"); font-size: Theme.fs-body; font-weight: 600; color: Theme.accent; vertical-alignment: center; }
+                            Text { text: "v" + AppInfo.version; font-size: Theme.fs-caption; font-weight: 700; letter-spacing: 1px; color: Theme.text-2; vertical-alignment: center; }
                         }
-                        Text { text: I18n.t("Which device would you like to connect?"); font-size: 18px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
+                        Text { text: I18n.t("Which device would you like to connect?"); font-size: Theme.fs-hero; font-weight: 800; color: Theme.text; wrap: word-wrap; }
                     }
                 }
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { text: "Bahasa / Language"; font-size: 11.5px; color: Theme.text-2; vertical-alignment: center; }
+                    Text { text: "Bahasa / Language"; font-size: Theme.fs-caption; color: Theme.text-2; vertical-alignment: center; }
                     LangPicker {
                         width: 190px;
                         value: root.prefs.lang;
@@ -1306,18 +1355,18 @@ component PlatformSelector inherits Rectangle {
                 }
                 if root.apple-detected && root.android-count > 0: Text {
                     text: I18n.t("Apple and Android devices are both connected. Choose the one to mirror.");
-                    font-size: 11.5px;
+                    font-size: Theme.fs-caption;
                     color: Theme.warn;
                     wrap: word-wrap;
                 }
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { text: I18n.t("Remember device type"); font-size: 12px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: I18n.t("Remember device type"); font-size: Theme.fs-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                     Toggle { checked: root.keep; toggled(v) => { root.keep = v; } }
                 }
                 Text {
                     text: I18n.t("You can change it any time in Settings › Device type or with the Back button.");
-                    font-size: 11px;
+                    font-size: Theme.fs-caption;
                     color: Theme.text-3;
                     wrap: word-wrap;
                 }
@@ -1361,7 +1410,7 @@ export struct AppRow {
 // One numbered instruction step: a plain wrapped Text (nested layouts
 // measured wrapped text too short and overlapped the next element).
 component StepRow inherits Text {
-    font-size: 11.5px;
+    font-size: Theme.fs-caption;
     color: Theme.text-2;
     wrap: word-wrap;
 }
@@ -1400,7 +1449,7 @@ component Field inherits Rectangle {
     if ti.text == "": Text {
         x: 11px;
         text: root.placeholder;
-        font-size: 12px;
+        font-size: Theme.fs-body;
         color: Theme.text-3;
         vertical-alignment: center;
         height: parent.height;
@@ -1412,7 +1461,7 @@ component Field inherits Rectangle {
         vertical-alignment: center;
         single-line: true;
         input-type: root.input-type;
-        font-size: 12px;
+        font-size: Theme.fs-body;
         color: Theme.text;
         selection-background-color: Theme.accent-soft;
         accepted => { root.accepted(); }
@@ -1518,13 +1567,13 @@ component AndroidWifiCard inherits Rectangle {
         spacing: 10px;
         Text {
             text: I18n.t("Already on the cable? Press the Wi-Fi button next to the phone's name, done. Without a cable (Android 11+):");
-            font-size: 11.5px;
+            font-size: Theme.fs-caption;
             color: Theme.text-2;
             wrap: word-wrap;
         }
         if !root.qr-on: VerticalLayout {
             spacing: 6px;
-            Text { text: I18n.t("Option 1 · Scan a QR code (easiest)"); font-size: 12.5px; font-weight: 650; color: Theme.text; }
+            Text { text: I18n.t("Option 1 · Scan a QR code (easiest)"); font-size: Theme.fs-body; font-weight: 650; color: Theme.text; }
             StepRow { text: "1.  " + I18n.t("The phone and the PC are on the same Wi-Fi."); }
             StepRow { text: "2.  " + I18n.t("On the phone: Settings › Developer options › Wireless debugging › turn it on."); }
             StepRow { text: "3.  " + I18n.t("Press the button below, then on the phone tap \"Pair device with QR code\" and scan."); }
@@ -1560,7 +1609,7 @@ component AndroidWifiCard inherits Rectangle {
             }
             Text {
                 text: I18n.t("On the phone: Wireless debugging › \"Pair device with QR code\", then scan this code.");
-                font-size: 11.5px;
+                font-size: Theme.fs-caption;
                 color: Theme.text-2;
                 wrap: word-wrap;
                 horizontal-alignment: center;
@@ -1568,7 +1617,7 @@ component AndroidWifiCard inherits Rectangle {
             BusyBar { }
             Text {
                 text: root.qr-status;
-                font-size: 11.5px;
+                font-size: Theme.fs-caption;
                 color: Theme.accent;
                 wrap: word-wrap;
                 horizontal-alignment: center;
@@ -1585,7 +1634,7 @@ component AndroidWifiCard inherits Rectangle {
         Rectangle { height: 1px; background: Theme.line; }
         HorizontalLayout {
             spacing: 8px;
-            Text { text: I18n.t("Option 2 · Pairing code or IP address"); font-size: 12.5px; font-weight: 650; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: I18n.t("Option 2 · Pairing code or IP address"); font-size: Theme.fs-body; font-weight: 650; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
             GlassButton {
                 label: root.code-open ? I18n.t("Hide") : I18n.t("Show");
                 clicked => { root.code-open = !root.code-open; }
@@ -1684,20 +1733,20 @@ component AndroidHome inherits Rectangle {
                         height: 36px;
                         border-radius: 11px;
                         background: @linear-gradient(135deg, #3ddc84 0%, #3ddc84.darker(0.35) 100%);
-                        Icon { text: "\u{E70A}"; color: white; font-size: 17px; }
+                        Icon { text: "\u{E70A}"; color: white; font-size: Theme.fs-hero; }
                     }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: I18n.t("Android Smartphone / Tablet"); font-size: 15px; font-weight: 800; color: Theme.text; }
-                        Text { text: root.status; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                        Text { text: I18n.t("Android Smartphone / Tablet"); font-size: Theme.fs-title; font-weight: 800; color: Theme.text; }
+                        Text { text: root.status; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                     }
                 }
                 if root.adb-missing: VerticalLayout {
                     spacing: 8px;
                     Text {
                         text: I18n.t("Android needs adb, Google's official tool (about 8 MB). Mirrow downloads and installs it for you, once.");
-                        font-size: 12px; color: Theme.text; wrap: word-wrap;
+                        font-size: Theme.fs-body; color: Theme.text; wrap: word-wrap;
                     }
                     if root.adb-progress >= 0: Rectangle {
                         height: 6px;
@@ -1715,9 +1764,9 @@ component AndroidHome inherits Rectangle {
                     }
                     if root.adb-progress >= 0: Text {
                         text: I18n.t("Downloading adb… ") + round(root.adb-progress * 100) + "%";
-                        font-size: 11px; color: Theme.text-2;
+                        font-size: Theme.fs-caption; color: Theme.text-2;
                     }
-                    if root.adb-error != "": Text { text: root.adb-error; font-size: 11px; color: Theme.warn; wrap: word-wrap; }
+                    if root.adb-error != "": Text { text: root.adb-error; font-size: Theme.fs-caption; color: Theme.warn; wrap: word-wrap; }
                     if root.adb-progress < 0: HorizontalLayout {
                         alignment: start;
                         GlassButton {
@@ -1750,8 +1799,8 @@ component AndroidHome inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             horizontal-stretch: 1;
-                            Text { text: d.title; font-size: 12.5px; font-weight: 600; color: Theme.text; wrap: word-wrap; }
-                            Text { text: d.sub; font-size: 11px; color: Theme.text-2; wrap: word-wrap; }
+                            Text { text: d.title; font-size: Theme.fs-body; font-weight: 600; color: Theme.text; wrap: word-wrap; }
+                            Text { text: d.sub; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                         }
                         if d.wifi && root.phase != "connecting": VerticalLayout {
                             alignment: center;
@@ -1765,7 +1814,7 @@ component AndroidHome inherits Rectangle {
                         }
                         if d.selected: VerticalLayout {
                             alignment: center;
-                            Text { text: "\u{E73E}"; font-family: Theme.icons; font-size: 12px; color: Theme.accent; }
+                            Text { text: "\u{E73E}"; font-family: Theme.icons; font-size: Theme.fs-body; color: Theme.accent; }
                         }
                     }
                 }
@@ -1798,13 +1847,13 @@ component AndroidHome inherits Rectangle {
                 }
                 if root.phase == "connecting": Text {
                     text: I18n.t("Connecting… the phone starts the scrcpy server.");
-                    font-size: 11.5px;
+                    font-size: Theme.fs-caption;
                     color: Theme.accent;
                     wrap: word-wrap;
                 }
                 if root.message != "": Text {
                     text: root.message;
-                    font-size: 11.5px;
+                    font-size: Theme.fs-caption;
                     color: Theme.warn;
                     wrap: word-wrap;
                 }
@@ -1815,7 +1864,7 @@ component AndroidHome inherits Rectangle {
                     BusyBar { }
                     Text {
                         text: root.wifi-status != "" ? root.wifi-status : I18n.t("Working…");
-                        font-size: 11.5px;
+                        font-size: Theme.fs-caption;
                         color: Theme.accent;
                         wrap: word-wrap;
                     }
@@ -1864,7 +1913,7 @@ component AndroidHome inherits Rectangle {
                 }
                 Text {
                     text: I18n.t("Beta: picture, sound (Android 11+) and control from the PC. No driver is installed or changed.");
-                    font-size: 11px;
+                    font-size: Theme.fs-caption;
                     color: Theme.text-3;
                     wrap: word-wrap;
                 }
@@ -1921,14 +1970,14 @@ component ChoiceTile inherits Rectangle {
             border-radius: 10px;
             background: @linear-gradient(135deg, root.tint 0%, root.tint.darker(0.35) 100%);
             opacity: root.selected ? 1 : 0.75;
-            if root.glyph == "": Icon { text: root.icon; color: white; font-size: 16px; }
+            if root.glyph == "": Icon { text: root.icon; color: white; font-size: Theme.fs-title; }
             if root.glyph != "": Path { width: 19px; height: 19px; viewbox-width: 24; viewbox-height: 24; commands: root.glyph; fill: white; }
         }
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
-            Text { text: root.title; font-size: 13px; font-weight: 700; color: Theme.text; overflow: elide; }
-            Text { text: root.sub; font-size: 10.5px; color: Theme.text-2; overflow: elide; }
+            Text { text: root.title; font-size: Theme.fs-body; font-weight: 700; color: Theme.text; overflow: elide; }
+            Text { text: root.sub; font-size: Theme.fs-caption; color: Theme.text-2; overflow: elide; }
         }
     }
 }
@@ -1974,19 +2023,19 @@ component AddDevice inherits Rectangle {
                         height: 36px;
                         border-radius: 11px;
                         background: @linear-gradient(135deg, Theme.accent 0%, Theme.accent.darker(0.35) 100%);
-                        Icon { text: "\u{E710}"; color: white; font-size: 17px; }
+                        Icon { text: "\u{E710}"; color: white; font-size: Theme.fs-hero; }
                     }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: I18n.t("Connect a new device"); font-size: 15px; font-weight: 800; color: Theme.text; }
-                        Text { text: I18n.t("Once connected, the device shows up in the menu on the left."); font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                        Text { text: I18n.t("Connect a new device"); font-size: Theme.fs-title; font-weight: 800; color: Theme.text; }
+                        Text { text: I18n.t("Once connected, the device shows up in the menu on the left."); font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                     }
                     VerticalLayout { alignment: start; GlassButton { icon: "\u{E711}"; tip: I18n.t("Close"); clicked => { root.close(); } } }
                 }
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { text: "Bahasa / Language"; font-size: 11.5px; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: "Bahasa / Language"; font-size: Theme.fs-caption; color: Theme.text-2; vertical-alignment: center; horizontal-stretch: 1; }
                     LangPicker {
                         width: 190px;
                         value: root.prefs.lang;
@@ -2020,7 +2069,7 @@ component AddDevice inherits Rectangle {
                     spacing: 10px;
                     if root.adb-missing: HorizontalLayout {
                         spacing: 8px;
-                        Text { text: I18n.t("Android needs adb (about 8 MB, once)."); font-size: 12px; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+                        Text { text: I18n.t("Android needs adb (about 8 MB, once)."); font-size: Theme.fs-body; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
                         GlassButton { primary: true; icon: "\u{E896}"; label: I18n.t("Install adb"); clicked => { root.install-adb(); } }
                     }
                     // One way at a time keeps the card short at normal window size.
@@ -2061,7 +2110,7 @@ component AddDevice inherits Rectangle {
                     if root.way == "wifi" && root.wifi-busy: VerticalLayout {
                         spacing: 6px;
                         BusyBar { }
-                        Text { text: root.wifi-status != "" ? root.wifi-status : I18n.t("Working…"); font-size: 11.5px; color: Theme.accent; wrap: word-wrap; }
+                        Text { text: root.wifi-status != "" ? root.wifi-status : I18n.t("Working…"); font-size: Theme.fs-caption; color: Theme.accent; wrap: word-wrap; }
                     }
                     if root.way == "wifi": AndroidWifiCard {
                         wifi-busy: root.wifi-busy;
@@ -2114,11 +2163,11 @@ component KeyRow inherits HorizontalLayout {
                 background: Theme.dark ? #ffffff14 : #0000000d;
                 border-width: 1px;
                 border-color: Theme.rim;
-                kt := Text { text: root.keys; font-size: 11px; font-weight: 600; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; }
+                kt := Text { text: root.keys; font-size: Theme.fs-caption; font-weight: 600; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; }
             }
         }
     }
-    Text { text: root.text; font-size: 11.5px; color: Theme.text-2; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; }
+    Text { text: root.text; font-size: Theme.fs-caption; color: Theme.text-2; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; }
 }
 
 component SettingsPanel inherits Glass {
@@ -2155,6 +2204,8 @@ component SettingsPanel inherits Glass {
     callback changed(Prefs);
     callback close();
     callback driver-action(string);
+    // One group of cards at a time (tabs under the header): the full list was too long to scan.
+    in-out property <int> tab: 0;
     border-radius: 20px;
     VerticalLayout {
         HorizontalLayout {
@@ -2165,10 +2216,42 @@ component SettingsPanel inherits Glass {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
-                Text { text: "Mirrow"; font-size: 15px; font-weight: 800; color: Theme.text; }
-                Text { text: I18n.t("Settings & controls"); font-size: 11px; color: Theme.accent; font-weight: 600; }
+                Text { text: "Mirrow"; font-size: Theme.fs-title; font-weight: 800; color: Theme.text; }
+                Text { text: I18n.t("Settings & controls"); font-size: Theme.fs-caption; color: Theme.accent; font-weight: 600; }
             }
             GlassButton { icon: "\u{E711}"; clicked => { root.close(); } }
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 4px;
+            spacing: 4px;
+            for t[i] in [
+                { icon: "\u{E790}", label: I18n.t("Appearance") },
+                { icon: "\u{E7F4}", label: I18n.t("Picture & sound") },
+                { icon: "\u{E962}", label: I18n.t("Control") },
+                { icon: "\u{E71B}", label: I18n.t("Connection") },
+                { icon: "\u{E712}", label: I18n.t("More") },
+            ]: Rectangle {
+                height: 48px;
+                horizontal-stretch: 1;
+                border-radius: 12px;
+                background: root.tab == i ? Theme.fill : tabTa.has-hover ? Theme.hover : transparent;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 3px;
+                    Icon { text: t.icon; font-size: Theme.fs-sub; color: root.tab == i ? Theme.accent : Theme.text-2; }
+                    Text {
+                        text: t.label;
+                        font-size: 10.5px;
+                        font-weight: root.tab == i ? 600 : 400;
+                        color: root.tab == i ? Theme.text : Theme.text-2;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                tabTa := TouchArea { mouse-cursor: pointer; clicked => { root.tab = i; } }
+            }
         }
         ScrollView {
             vertical-stretch: 1;
@@ -2177,7 +2260,7 @@ component SettingsPanel inherits Glass {
                 padding-top: 6px;
                 spacing: 10px;
 
-                Card {
+                if root.tab == 0: Card {
                     title: I18n.t("Appearance");
                     icon: "\u{E790}";
                     tint-a: #f472b6;
@@ -2195,7 +2278,7 @@ component SettingsPanel inherits Glass {
                     }
                     if prefs.glass-on: Row {
                         label: I18n.t("Glass thickness");
-                        Text { text: round(prefs.glass) + "%" + (prefs.glass < 1 ? I18n.t(" · clear") : ""); font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                        Text { text: round(prefs.glass) + "%" + (prefs.glass < 1 ? I18n.t(" · clear") : ""); font-size: Theme.fs-body; color: Theme.text-2; vertical-alignment: center; }
                     }
                     if prefs.glass-on: GlassSlider {
                         step: 5;
@@ -2216,7 +2299,7 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                Card {
+                if root.tab == 1: Card {
                     title: I18n.t("Display & aspect");
                     icon: "\u{E7F4}";
                     tint-a: #a78bfa;
@@ -2233,7 +2316,12 @@ component SettingsPanel inherits Glass {
                         hint: I18n.t("Portrait / landscape automatically");
                         Toggle { checked: prefs.fit-window; toggled(v) => { root.prefs.fit-window = v; root.changed(root.prefs); } }
                     }
-                    Text { text: I18n.t("Rotation"); font-size: 12.5px; color: Theme.text; }
+                    Row {
+                        label: I18n.t("Phone only while mirroring");
+                        hint: I18n.t("No frame; the bars show when the mouse is over the picture");
+                        Toggle { checked: prefs.phone-only; toggled(v) => { root.prefs.phone-only = v; root.changed(root.prefs); } }
+                    }
+                    Text { text: I18n.t("Rotation"); font-size: Theme.fs-body; color: Theme.text; }
                     Seg {
                         options: ["auto", "0", "90", "180", "270"];
                         labels: ["Auto", "0°", "90°", "180°", "270°"];
@@ -2243,21 +2331,17 @@ component SettingsPanel inherits Glass {
                 }
 
 
-                Card {
+                if root.tab == 1: Card {
                     title: I18n.t("Record / stream in OBS");
                     icon: "\u{E714}";
                     tint-a: #f87171;
                     tint-b: #dc2626;
-                    info: I18n.t("Game Capture takes the picture straight from the GPU: sharp, no window frame, and it keeps working when Mirrow is behind other windows. Window Capture also works, but it picks up the window frame too.");
-                    Text {
-                        text: I18n.t("In OBS, add a Game Capture source → Mode: capture specific window → pick [Mirrow.exe]: Mirrow. Then select it and press Ctrl+F (Fit to screen): portrait / landscape stays centred automatically.");
-                        font-size: 11.5px;
-                        color: Theme.text-2;
-                        wrap: word-wrap;
-                    }
+                    // Only steps to read: all of it behind (i), the card stays one line.
+                    info: I18n.t("In OBS, add a Game Capture source → Mode: capture specific window → pick [Mirrow.exe]: Mirrow. Then select it and press Ctrl+F (Fit to screen): portrait / landscape stays centred automatically.")
+                        + "\n\n" + I18n.t("Game Capture takes the picture straight from the GPU: sharp, no window frame, and it keeps working when Mirrow is behind other windows. Window Capture also works, but it picks up the window frame too.");
                 }
 
-                Card {
+                if root.tab == 1: Card {
                     title: I18n.t("Device audio → PC");
                     icon: "\u{E767}";
                     tint-a: #fb923c;
@@ -2279,13 +2363,13 @@ component SettingsPanel inherits Glass {
                             : root.screen == "android"
                             ? I18n.t("Sound on Windows and the phone (Android 13+; older phones: Windows only).")
                             : I18n.t("Sound on Windows and on the device.");
-                        font-size: 11px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     Row {
                         label: I18n.t("PC volume");
-                        Text { text: round(prefs.volume) + "%"; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                        Text { text: round(prefs.volume) + "%"; font-size: Theme.fs-body; color: Theme.text-2; vertical-alignment: center; }
                     }
                     GlassSlider { value: prefs.volume; changed(v) => { root.prefs.volume = v; root.changed(root.prefs); } }
                     Row {
@@ -2300,7 +2384,7 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                if !root.studio: Card {
+                if root.tab == 2 && !root.studio: Card {
                     title: I18n.t("Control");
                     icon: "\u{E765}";
                     tint-a: #38bdf8;
@@ -2313,7 +2397,7 @@ component SettingsPanel inherits Glass {
                     if root.screen != "android": Row { label: I18n.t("Gestures (scroll, mouse Back button)"); Toggle { checked: prefs.gestures; toggled(v) => { root.prefs.gestures = v; root.changed(root.prefs); } } }
                 }
 
-                Card {
+                if root.tab == 2: Card {
                     title: "Keyboard shortcuts";
                     icon: "\u{E92E}";
                     tint-a: #a78bfa;
@@ -2344,19 +2428,19 @@ component SettingsPanel inherits Glass {
                     if root.screen != "android": Text {
                         text: root.studio ? I18n.t("Mirrow Studio is picture and sound only: device control and its shortcuts are in Apple Driver mode.")
                             : I18n.t("Apple device shortcuts work in Apple Driver mode while mirroring.");
-                        font-size: 11px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-3;
                         wrap: word-wrap;
                     }
                 }
 
-                Card {
+                if root.tab == 3: Card {
                     title: I18n.t("Device type");
                     icon: "\u{E8EA}";
                     tint-a: #5ac8fa;
                     tint-b: #0a84ff;
                     info: I18n.t("Choose iPhone / iPad or Android. A running session is stopped safely first. Apple and Android settings are kept separately.");
-                    Text { text: root.screen == "android" ? I18n.t("Android Smartphone / Tablet") : "iPhone / iPad"; font-size: 12.5px; font-weight: 600; color: Theme.text; }
+                    Text { text: root.screen == "android" ? I18n.t("Android Smartphone / Tablet") : "iPhone / iPad"; font-size: Theme.fs-body; font-weight: 600; color: Theme.text; }
                     Row {
                         label: I18n.t("Remember device type");
                         Toggle { checked: prefs.remember-platform; toggled(v) => { root.prefs.remember-platform = v; root.changed(root.prefs); } }
@@ -2367,13 +2451,13 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                if root.screen == "android": AndroidVideoCard {
+                if root.tab == 1 && root.screen == "android": AndroidVideoCard {
                     prefs: root.prefs;
                     hevc-ok: root.hevc-ok;
                     changed(p) => { root.changed(p); }
                 }
 
-                if root.screen != "android" && !root.studio: Card {
+                if root.tab == 2 && root.screen != "android" && !root.studio: Card {
                     title: I18n.t("Auto unlock");
                     icon: "\u{E72E}";
                     tint-a: #a78bfa;
@@ -2381,7 +2465,7 @@ component SettingsPanel inherits Glass {
                     info: I18n.t("Apple Driver mode only (not Mirrow Studio). Mirrow wakes the iPhone/iPad, swipes up and types your passcode or password. It is stored encrypted (Windows DPAPI) for this Windows account only and never sent anywhere. Alt+U unlocks at any time.");
                     Text {
                         text: root.passcode-set ? I18n.t("A passcode is saved on this PC.") : I18n.t("No passcode saved yet.");
-                        font-size: 12.5px;
+                        font-size: Theme.fs-body;
                         font-weight: 600;
                         color: root.passcode-set ? Theme.ok : Theme.text-2;
                     }
@@ -2420,14 +2504,14 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                if root.screen != "android": Card {
+                if root.tab == 3 && root.screen != "android": Card {
                     title: I18n.t("Connection & driver");
                     icon: "\u{E88E}";
                     tint-a: #34d399;
                     tint-b: #059669;
                     info: I18n.t("Apple Driver uses Apple's own driver. Mirrow Studio uses libusb0 for high bitrate. Driver changes always ask for confirmation and administrator approval.");
-                    Text { text: connection; font-size: 12.5px; font-weight: 600; color: Theme.text; wrap: word-wrap; }
-                    Text { text: driver-text; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                    Text { text: connection; font-size: Theme.fs-body; font-weight: 600; color: Theme.text; wrap: word-wrap; }
+                    Text { text: driver-text; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                     Row {
                         label: I18n.t("Connection");
                         Seg {
@@ -2442,7 +2526,7 @@ component SettingsPanel inherits Glass {
                         text: root.mode == "usbdirect"
                             ? (root.link == "wireless" ? I18n.t("Wi-Fi: pick MirrowStudio in Screen Mirroring on the device.") : I18n.t("Wired: through the libusb0 driver, high bitrate."))
                             : (root.link == "wireless" ? I18n.t("Wi-Fi: press Set up Wi-Fi once with the cable in. A plugged-in device still works over the cable.") : I18n.t("Wired: through Apple's driver."));
-                        font-size: 11px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-3;
                         wrap: word-wrap;
                     }
@@ -2460,16 +2544,16 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                Card {
+                if root.tab == 4: Card {
                     title: I18n.t("Updates");
                     icon: "\u{E895}";
                     tint-a: #34d399;
                     tint-b: #059669;
                     info: AppInfo.store ? I18n.t("This copy was installed from the Microsoft Store, so the Microsoft Store downloads and installs updates. Your settings stay.") : I18n.t("Mirrow downloads only after you press Update, straight from the official GitHub release, and checks the file's SHA-256 before running it. Your settings stay. Beta and Stable are separate apps: switching channel installs the other edition next to this one.");
-                    Text { text: "Mirrow v" + AppInfo.version; font-size: 12.5px; font-weight: 700; color: Theme.text; }
+                    Text { text: "Mirrow v" + AppInfo.version; font-size: Theme.fs-body; font-weight: 700; color: Theme.text; }
                     if AppInfo.store: Text {
                         text: I18n.t("Microsoft Store edition: updates are installed by the Microsoft Store.");
-                        font-size: 11.5px; color: Theme.text-2; wrap: word-wrap;
+                        font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap;
                     }
                     if AppInfo.store: GlassButton { label: I18n.t("Open in the Microsoft Store"); clicked => { root.update-action("store"); } }
                     if !AppInfo.store: Row { label: I18n.t("Check at start"); Toggle { checked: prefs.update-check; toggled(v) => { root.prefs.update-check = v; root.changed(root.prefs); } } }
@@ -2483,7 +2567,7 @@ component SettingsPanel inherits Glass {
                             changed(v) => { root.prefs.update-channel = v == root.upd-channel-own ? "" : v; root.changed(root.prefs); root.update-action("check"); }
                         }
                     }
-                    if root.upd-status != "": Text { text: root.upd-status; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
+                    if root.upd-status != "": Text { text: root.upd-status; font-size: Theme.fs-caption; color: Theme.text-2; wrap: word-wrap; }
                     if root.upd-busy && root.upd-progress < 0: BusyBar { }
                     if root.upd-progress >= 0: Rectangle {
                         height: 4px;
@@ -2499,7 +2583,7 @@ component SettingsPanel inherits Glass {
                             animate width { duration: 120ms; }
                         }
                     }
-                    if root.upd-notes != "": Text { text: root.upd-notes; font-size: 11px; color: Theme.text-3; wrap: word-wrap; }
+                    if root.upd-notes != "": Text { text: root.upd-notes; font-size: Theme.fs-caption; color: Theme.text-3; wrap: word-wrap; }
                     if root.upd-version != "": GlassButton {
                         primary: true;
                         enabled: !root.upd-busy;
@@ -2513,13 +2597,13 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                Card {
+                if root.tab == 4: Card {
                     title: I18n.t("Startup & closing");
                     icon: "\u{E7E8}";
                     tint-a: #60a5fa;
                     tint-b: #2563eb;
                     if !AppInfo.store: Row { label: I18n.t("Start with Windows"); Toggle { checked: prefs.start-with-windows; toggled(v) => { root.prefs.start-with-windows = v; root.changed(root.prefs); } } }
-                    Text { text: I18n.t("When closing the window"); font-size: 12px; color: Theme.text; }
+                    Text { text: I18n.t("When closing the window"); font-size: Theme.fs-body; color: Theme.text; }
                     Seg {
                         options: ["ask", "tray", "quit"];
                         labels: [I18n.t("Ask every time"), I18n.t("Minimize to tray"), I18n.t("Quit")];
@@ -2528,7 +2612,7 @@ component SettingsPanel inherits Glass {
                     }
                 }
 
-                Card {
+                if root.tab == 4: Card {
                     title: I18n.t("Advanced");
                     icon: "\u{E713}";
                     tint-a: #a1a1aa;
@@ -2536,7 +2620,7 @@ component SettingsPanel inherits Glass {
                     Row { label: I18n.t("Always on top"); Toggle { checked: prefs.on-top; toggled(v) => { root.prefs.on-top = v; root.changed(root.prefs); } } }
                     Text {
                         text: I18n.t("Ghost mode: press the key below while Mirrow is active. The window stays on top and clicks go to the app behind it (for example a trading chart). Press the key again, or click the tray icon, to use Mirrow again.");
-                        font-size: 11.5px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -2548,7 +2632,7 @@ component SettingsPanel inherits Glass {
                     }
                     Row {
                         label: I18n.t("Ghost mode opacity");
-                        Text { text: round(max(20, prefs.ghost-opacity)) + "%"; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                        Text { text: round(max(20, prefs.ghost-opacity)) + "%"; font-size: Theme.fs-body; color: Theme.text-2; vertical-alignment: center; }
                     }
                     GlassSlider {
                         step: 5;
@@ -2558,15 +2642,15 @@ component SettingsPanel inherits Glass {
                     Row { label: I18n.t("Stats in the header"); Toggle { checked: prefs.stats; toggled(v) => { root.prefs.stats = v; root.changed(root.prefs); } } }
                 }
 
-                Card {
+                if root.tab == 4: Card {
                     title: I18n.t("Stats (measured)");
                     icon: "\u{E9D9}";
                     tint-a: #facc15;
                     tint-b: #ca8a04;
                     info: I18n.t("All numbers are measured: decoded fps, presented fps, skipped frames (replaced by a newer frame before display), last frame decode time.");
-                    Text { text: stats-full; font-size: 11.5px; color: Theme.text-2; font-family: "Cascadia Mono"; wrap: word-wrap; }
+                    Text { text: stats-full; font-size: Theme.fs-caption; color: Theme.text-2; font-family: "Cascadia Mono"; wrap: word-wrap; }
                 }
-                Card {
+                if root.tab == 1: Card {
                     title: I18n.t("Edge crop (fine)");
                     icon: "\u{E7A8}";
                     tint-a: #94a3b8;
@@ -2582,7 +2666,7 @@ component SettingsPanel inherits Glass {
                         property <float> v: side.key == "t" ? prefs.crop-t : side.key == "b" ? prefs.crop-b : side.key == "l" ? prefs.crop-l : prefs.crop-r;
                         Row {
                             label: I18n.t(side.en);
-                            Text { text: round(v) + " px"; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                            Text { text: round(v) + " px"; font-size: Theme.fs-body; color: Theme.text-2; vertical-alignment: center; }
                         }
                         GlassSlider {
                             maximum: 200;
@@ -2608,14 +2692,14 @@ component SettingsPanel inherits Glass {
                         }
                     }
                 }
-                Card {
+                if root.tab == 4: Card {
                     title: I18n.t("About & credits");
                     icon: "\u{E946}";
                     tint-a: #ec4899;
                     tint-b: #a855f7;
                     Text {
                         text: "Mirrow v" + AppInfo.version + "  ·  Next";
-                        font-size: 12.5px;
+                        font-size: Theme.fs-body;
                         font-weight: 700;
                         color: Theme.text;
                     }
@@ -2630,19 +2714,19 @@ component SettingsPanel inherits Glass {
                     }
                     Text {
                         text: I18n.t("© 2026 Zenvy Zenshiro · GPL-3.0-or-later · no warranty.");
-                        font-size: 11px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     Text {
                         text: I18n.t("Android: the scrcpy server (Genymobile & Romain Vimont, Apache-2.0) and Google's official adb (Android platform-tools, unmodified; NOTICE.txt in third_party). Apple: pymobiledevice3 (GPL-3.0), pane-iphone-mirror-windows (GPL-3.0), quicktime_video_hack (MIT), libusb-win32, UxPlay/playfair (GPL-3.0). AAC sound: FFmpeg (LGPL). Details: README and docs/THIRD_PARTY.md.");
-                        font-size: 11px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     Text {
                         text: I18n.t("Android is a trademark of Google LLC. iPhone, iPad and AirPlay are trademarks of Apple Inc. Mirrow is not affiliated with Google or Apple.");
-                        font-size: 10.5px;
+                        font-size: Theme.fs-caption;
                         color: Theme.text-3;
                         wrap: word-wrap;
                     }
@@ -2690,7 +2774,7 @@ component AppLauncher inherits Rectangle {
         HorizontalLayout {
             spacing: 8px;
             Image { source: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png"); width: 22px; height: 22px; y: (parent.height - self.height) / 2; }
-            Text { text: root.title; font-size: 14px; font-weight: 700; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: root.title; font-size: Theme.fs-sub; font-weight: 700; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             if root.window-ok: Seg {
                 width: 210px;
                 options: ["phone", "window"];
@@ -2705,7 +2789,7 @@ component AppLauncher inherits Rectangle {
             edited(v) => { root.filter(v); }
         }
         if root.busy: BusyBar { }
-        if root.status != "": Text { text: root.status; font-size: 11px; color: root.busy ? Theme.accent : Theme.text-3; wrap: word-wrap; }
+        if root.status != "": Text { text: root.status; font-size: Theme.fs-caption; color: root.busy ? Theme.accent : Theme.text-3; wrap: word-wrap; }
         grid := Flickable {
             vertical-stretch: 1;
             property <int> cols: max(1, floor(self.width / 96px));
@@ -2734,7 +2818,7 @@ component AppLauncher inherits Rectangle {
                     drop-shadow-offset-y: 3px;
                     drop-shadow-color: a.tint.with-alpha(0.35);
                     animate y { duration: 90ms; }
-                    Text { text: a.letter; font-size: 19px; font-weight: 750; color: #ffffff; horizontal-alignment: center; vertical-alignment: center; }
+                    Text { text: a.letter; font-size: Theme.fs-hero; font-weight: 750; color: #ffffff; horizontal-alignment: center; vertical-alignment: center; }
                 }
                 Text {
                     x: 6px;
@@ -2742,7 +2826,7 @@ component AppLauncher inherits Rectangle {
                     width: parent.width - 12px;
                     height: 28px;
                     text: a.name;
-                    font-size: 11px;
+                    font-size: Theme.fs-caption;
                     color: Theme.text;
                     horizontal-alignment: center;
                     vertical-alignment: top;
@@ -2927,6 +3011,51 @@ export component AppWindow inherits Window {
     out property <length> tip-y: tip.y;
     out property <length> tip-w: tip.width;
     out property <length> tip-h: tip.height;
+    // Auto-hidden BottomBar while streaming (shown when hovering bottom edge).
+    in property <bool> bar-hover: false;
+    out property <bool> bar-live: !root.adding && !root.close-ask && !root.sheet-open && ((root.on-android && root.android-phase == "streaming") || (root.screen == "apple" && root.phase == "streaming" && root.mode-active != "usbdirect"));
+    out property <bool> bar-visible: bar-live && bar.visible;
+    out property <length> bar-x: bar.dock-x;
+    out property <length> bar-y: bar.dock-y;
+    out property <length> bar-w: bar.dock-w;
+    out property <length> bar-h: bar.dock-h;
+    // Phone-only look: mirroring with nothing open. No padding or frame; the
+    // header floats over the picture and shows with the dock (bar-hover).
+    out property <bool> bare: root.prefs.phone-only && !root.settings-open && !root.menu-open
+        && ((root.on-android && root.android-phase == "streaming") || (root.screen == "apple" && root.phase == "streaming"));
+    // Floating bars outside the picture: shown by Rust only while nothing covers the stage.
+    out property <bool> overlay-open: root.adding || root.close-ask || root.sheet-open;
+    out property <string> live-phase: root.screen == "apple" ? root.phase : root.on-android ? root.android-phase : "idle";
+    // Header buttons, shared by the header and the floating pill (Rust calls it for the pill).
+    public function top-act(a: string) {
+        if a == "start" {
+            if root.screen == "apple" { root.start-cast(); }
+            if root.on-android { root.android-start(-1); }
+        } else if a == "stop" {
+            if root.on-android { root.android-stop(); } else { root.stop-cast(); }
+        } else if a == "restart" {
+            if root.screen == "apple" { root.restart(); }
+            if root.on-android { root.android-restart(); }
+        } else if a == "menu" {
+            root.menu-open = !root.menu-open;
+            // The side panel belongs to the menu: it closes with it.
+            if !root.menu-open && (root.drawer-screen || root.drawer-files) {
+                root.drawer-screen = false;
+                root.drawer-files = false;
+                root.files-toggled(false);
+                root.panel-toggled(false);
+            }
+            root.menu-toggled(root.menu-open);
+        } else if a == "settings" {
+            root.settings-open = !root.settings-open;
+            root.settings-toggled(root.settings-open);
+        } else if a == "mute" || a == "rotate" {
+            root.action(a);
+        } else if a == "fit-next" {
+            root.prefs.fit = root.prefs.fit == "contain" ? "cover" : root.prefs.fit == "cover" ? "fill" : "contain";
+            root.prefs-changed(root.prefs);
+        }
+    }
     out property <length> toast-w: min(self.width - 40px, toast-measure.preferred-width + 32px);
     out property <length> stage-y: stage.absolute-position.y;
     out property <length> stage-w: stage.width;
@@ -2940,8 +3069,8 @@ export component AppWindow inherits Window {
     in property <float> sp: 1;
     // Materialize curves (shayann07/liquidglass, Apache-2.0): in 320 ms,
     // out 240 ms.
-    out property <length> chrome-w: 16px + 368px * sp + 216px * mp + 448px * pp;
-    out property <length> chrome-h: 16px + 46px + 8px + 8px + 46px;
+    out property <length> chrome-w: (root.bare ? 0px : 16px) + 368px * sp + 216px * mp + 448px * pp;
+    out property <length> chrome-h: root.bare ? 0px : 16px + 46px + 8px;
 
     callback start-cast();
     callback stop-cast();
@@ -2991,56 +3120,10 @@ export component AppWindow inherits Window {
         border-radius: root.edge ? 0px : 12px;
         clip: true;
         VerticalLayout {
-            padding: 8px;
-            spacing: 8px;
-            TopBar {
-                compact: root.compact;
-                maximized: root.is-maximized;
-                fullscreen: root.fullscreen;
-                device: root.screen == "apple" ? root.device : root.on-android ? root.android-device : "";
-                phase: root.screen == "apple" ? root.phase : root.on-android ? root.android-phase : "idle";
-                link: root.screen == "apple" ? root.link : root.on-android ? root.android-link : "";
-                need: root.screen == "apple" ? root.device-need : "";
-                listening: root.screen == "apple" && root.apple-listening;
-                stats: root.prefs.stats ? root.stats-line : "";
-                settings-open: root.settings-open;
-                muted: root.muted;
-                fit: root.prefs.fit;
-                window-action(a) => { root.window-action(a); }
-                start => {
-                    if root.screen == "apple" { root.start-cast(); }
-                    if root.on-android { root.android-start(-1); }
-                }
-                stop => {
-                    if root.on-android { root.android-stop(); } else { root.stop-cast(); }
-                }
-                restart => {
-                    if root.screen == "apple" { root.restart(); }
-                    if root.on-android { root.android-restart(); }
-                }
-                menu-open: root.menu-open;
-                menu => {
-                    root.menu-open = !root.menu-open;
-                    // The side panel belongs to the menu: it closes with it.
-                    if !root.menu-open && (root.drawer-screen || root.drawer-files) {
-                        root.drawer-screen = false;
-                        root.drawer-files = false;
-                        root.files-toggled(false);
-                        root.panel-toggled(false);
-                    }
-                    root.menu-toggled(root.menu-open);
-                }
-                settings => {
-                    root.settings-open = !root.settings-open;
-                    root.settings-toggled(root.settings-open);
-                }
-                mute => { root.action("mute"); }
-                rotate => { root.action("rotate"); }
-                fit-next => {
-                    root.prefs.fit = root.prefs.fit == "contain" ? "cover" : root.prefs.fit == "cover" ? "fill" : "contain";
-                    root.prefs-changed(root.prefs);
-                }
-            }
+            padding: root.bare ? 0px : Theme.sp-2;
+            spacing: root.bare ? 0px : Theme.sp-2;
+            // Header slot; the header itself is drawn after the layout so it can float.
+            Rectangle { height: root.bare ? 0px : 46px; }
             HorizontalLayout {
                 vertical-stretch: 1;
                 spacing: 0px;
@@ -3129,11 +3212,12 @@ export component AppWindow inherits Window {
                     spacing: 8px;
                     stage := Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 22px;
+                        // Phone-only: the picture is the window, so its corners are the window's.
+                        border-radius: root.bare ? (root.edge ? 0px : 12px) : 22px;
                         // Same glass while mirroring (owner, 2026-11-09): no black
                         // around the picture; only the animated dots stay idle-only.
                         background: Theme.panel;
-                        border-width: 1px;
+                        border-width: root.bare ? 0px : 1px;
                         border-color: Theme.edge;
                         clip: true;
                         stage-ta := TouchArea { }
@@ -3248,13 +3332,6 @@ export component AppWindow inherits Window {
                             dismiss => { root.flow-dismiss(); }
                         }
                     }
-                    // Phone buttons only while a phone is mirrored (not on Home or a setup screen).
-                    if !root.adding && ((root.on-android && root.android-phase == "streaming")
-                        || (root.screen == "apple" && root.phase == "streaming" && root.mode-active != "usbdirect")): BottomBar {
-                        compact: root.compact-bar;
-                        android: root.on-android;
-                        action(a) => { root.action(a); }
-                    }
                 }
                 // Slides in from the right edge while the window grows.
                 if root.sp > 0.001: Rectangle {
@@ -3293,6 +3370,36 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+        }
+        // Phone-only: hidden; the same buttons float outside the picture (TopPillWin, floatbars.rs).
+        top := TopBar {
+            x: Theme.sp-2;
+            y: Theme.sp-2;
+            width: parent.width - 2 * Theme.sp-2;
+            visible: !root.bare;
+            compact: root.compact;
+            maximized: root.is-maximized;
+            fullscreen: root.fullscreen;
+            device: root.screen == "apple" ? root.device : root.on-android ? root.android-device : "";
+            phase: root.live-phase;
+            link: root.screen == "apple" ? root.link : root.on-android ? root.android-link : "";
+            need: root.screen == "apple" ? root.device-need : "";
+            listening: root.screen == "apple" && root.apple-listening;
+            stats: root.stats-line;
+            stats-pinned: root.prefs.stats;
+            settings-open: root.settings-open;
+            menu-open: root.menu-open;
+            muted: root.muted;
+            fit: root.prefs.fit;
+            window-action(a) => { root.window-action(a); }
+            start => { root.top-act("start"); }
+            stop => { root.top-act("stop"); }
+            restart => { root.top-act("restart"); }
+            menu => { root.top-act("menu"); }
+            settings => { root.top-act("settings"); }
+            mute => { root.top-act("mute"); }
+            rotate => { root.top-act("rotate"); }
+            fit-next => { root.top-act("fit-next"); }
         }
         // Resize from every edge and corner (no system frame).
         for e in [
@@ -3333,6 +3440,16 @@ export component AppWindow inherits Window {
             border-radius: root.edge ? 0px : 12px;
             choose(act, remember) => { root.close-choice(act, remember); }
         }
+        // Floating phone dock: hidden during mirroring until cursor hovers the bottom edge.
+        bar := BottomBar {
+            x: root.stage-x + Theme.sp-3;
+            y: root.stage-y + root.stage-h - self.height - Theme.sp-3;
+            width: max(0px, root.stage-w - 2 * Theme.sp-3);
+            shown: root.bar-live && root.bar-hover && !root.bare;
+            compact: root.compact-bar;
+            android: root.on-android;
+            action(a) => { root.action(a); }
+        }
         // Hover tooltip: below the control, or above it near the bottom.
         tip := Rectangle {
             property <bool> above: Tip.bottom + 40px > root.height;
@@ -3352,7 +3469,7 @@ export component AppWindow inherits Window {
             animate opacity { delay: Tip.shown ? 350ms : 0ms; duration: 120ms; }
             tipT := Text {
                 text: Tip.text;
-                font-size: 11.5px;
+                font-size: Theme.fs-caption;
                 color: Theme.text;
                 wrap: word-wrap;
                 horizontal-alignment: center;
@@ -3418,7 +3535,7 @@ export component AppWindow inherits Window {
                 }
                 Text {
                     text: root.drop-ok ? I18n.t("Drop to send to the device") : root.drop-apple ? I18n.t("Sending files needs Apple Driver mode") : I18n.t("No Android phone is being mirrored");
-                    font-size: 16px;
+                    font-size: Theme.fs-title;
                     font-weight: 700;
                     color: Theme.text;
                     horizontal-alignment: center;
@@ -3429,7 +3546,7 @@ export component AppWindow inherits Window {
                         ? (root.drop-ok ? I18n.t("Then pick the app on the iPhone/iPad (e.g. VLC, Documents). The file also shows in Files › On My iPhone.")
                                         : I18n.t("Mirrow Studio replaces Apple's USB driver, so it cannot send files. Switch to Apple Driver in Settings."))
                         : root.drop-ok ? I18n.t("An .apk file is installed. Other files go to the phone's Download folder.") : I18n.t("Start mirroring an Android phone, then drop files here.");
-                    font-size: 12px;
+                    font-size: Theme.fs-body;
                     color: Theme.text-2;
                     horizontal-alignment: center;
                     wrap: word-wrap;
@@ -3450,7 +3567,7 @@ export component AppWindow inherits Window {
                 padding-top: 7px;
                 padding-bottom: 7px;
                 spacing: 5px;
-                Text { text: root.transfer; font-size: 12px; color: Theme.text; overflow: elide; horizontal-alignment: center; }
+                Text { text: root.transfer; font-size: Theme.fs-body; color: Theme.text; overflow: elide; horizontal-alignment: center; }
                 Rectangle {
                     height: 4px;
                     border-radius: 2px;
@@ -3467,7 +3584,7 @@ export component AppWindow inherits Window {
                 }
             }
         }
-        toast-measure := Text { text: root.toast; font-size: 12.5px; visible: false; }
+        toast-measure := Text { text: root.toast; font-size: Theme.fs-body; visible: false; }
         if root.toast != "": Glass {
             strong: true;
             x: (parent.width - self.width) / 2;
@@ -3479,7 +3596,65 @@ export component AppWindow inherits Window {
             width: root.toast-w;
             height: 36px;
             border-radius: 12px;
-            toastT := Text { text: root.toast; font-size: 12.5px; color: Theme.text; }
+            toastT := Text { text: root.toast; font-size: Theme.fs-body; color: Theme.text; }
         }
+    }
+}
+
+// Phone-only look: the header pill and the dock as small windows of their own,
+// placed above and below the picture by Rust (floatbars.rs), so they never cover it.
+// Each window has its own Theme: Rust copies dark / icons and sets glass 0 (no blur here).
+export component TopPillWin inherits Window {
+    in property <string> phase;
+    in property <bool> muted;
+    in property <bool> menu-open;
+    in property <bool> settings-open;
+    in property <bool> is-maximized;
+    callback act(string);
+    no-frame: true;
+    background: transparent;
+    title: "Mirrow";
+    width: pill.preferred-width;
+    height: 40px;
+    pill := TopBar {
+        width: parent.width;
+        height: parent.height;
+        bare: true;
+        compact: true;
+        phase: root.phase;
+        muted: root.muted;
+        menu-open: root.menu-open;
+        settings-open: root.settings-open;
+        maximized: root.is-maximized;
+        background: Theme.panel;
+        border-radius: self.height / 2;
+        border-width: 1px;
+        border-color: Theme.line;
+        start => { root.act("start"); }
+        stop => { root.act("stop"); }
+        restart => { root.act("restart"); }
+        menu => { root.act("menu"); }
+        settings => { root.act("settings"); }
+        mute => { root.act("mute"); }
+        rotate => { root.act("rotate"); }
+        fit-next => { root.act("fit-next"); }
+        window-action(a) => { root.act("win:" + a); }
+    }
+}
+
+export component DockWin inherits Window {
+    in property <bool> android;
+    callback act(string);
+    no-frame: true;
+    background: transparent;
+    title: "Mirrow";
+    width: dock.natural-w;
+    height: 46px;
+    dock := BottomBar {
+        width: parent.width;
+        height: parent.height;
+        compact: true;
+        android: root.android;
+        action(a) => { root.act(a); }
     }
 }

@@ -82,7 +82,7 @@ export component AppWin inherits Window {
                         min-width: 0px;
                         Text {
                             text: root.screen ? root.device : root.app-name;
-                            font-size: 12.5px;
+                            font-size: Theme.fs-body;
                             font-weight: 650;
                             color: Theme.text;
                             overflow: elide;
@@ -90,7 +90,7 @@ export component AppWin inherits Window {
                         Text {
                             text: root.phase == "streaming" ? (root.screen ? "Live" : root.device)
                                 : root.phase == "error" ? I18n.t("Disconnected") : I18n.t("Connecting…");
-                            font-size: 10.5px;
+                            font-size: Theme.fs-caption;
                             color: Theme.text-3;
                             overflow: elide;
                         }
@@ -130,7 +130,7 @@ export component AppWin inherits Window {
                         text: root.phase == "error"
                             ? (root.message != "" ? root.message : I18n.t("The app could not be opened."))
                             : (root.screen ? I18n.t("Connecting to ") + root.device + "…" : I18n.t("Opening ") + root.app-name + "…");
-                        font-size: 13px;
+                        font-size: Theme.fs-body;
                         color: root.phase == "error" ? Theme.warn : Theme.text-2;
                         wrap: word-wrap;
                         horizontal-alignment: center;

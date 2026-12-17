@@ -148,7 +148,8 @@ pub struct VideoView {
 }
 
 /// A rectangle in the parent window's client pixels: x, y, width, height.
-pub type Hole = (i32, i32, i32, i32);
+/// x, y, width, height, corner radius (0 = square), parent client pixels.
+pub type Hole = (i32, i32, i32, i32, i32);
 
 /// Last `set_bounds`: x, y, width, height, visible, corner radius.
 type Bounds = (i32, i32, i32, i32, bool, i32);
@@ -1378,12 +1379,17 @@ unsafe fn apply_region(hwnd: HWND, key: Bounds, holes: &[Hole]) {
     let (x, y, w, h, _, radius) = key;
     unsafe {
         let rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, radius * 2, radius * 2);
-        for &(hx, hy, hw, hh) in holes {
+        for &(hx, hy, hw, hh, hr) in holes {
             let (l, t) = (hx - x, hy - y);
             if hw <= 0 || hh <= 0 || l >= w || t >= h || l + hw <= 0 || t + hh <= 0 {
                 continue;
             }
-            let cut = CreateRectRgn(l, t, l + hw, t + hh);
+            // Rounded like what shows through (capsule bars), else their dark corners show.
+            let cut = if hr > 0 {
+                CreateRoundRectRgn(l, t, l + hw + 1, t + hh + 1, hr * 2, hr * 2)
+            } else {
+                CreateRectRgn(l, t, l + hw, t + hh)
+            };
             CombineRgn(Some(rgn), Some(rgn), Some(cut), RGN_DIFF);
             let _ = DeleteObject(cut.into());
         }

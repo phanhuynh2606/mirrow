@@ -15,6 +15,7 @@ mod dots;
 mod drivers;
 mod filedrop;
 mod filewin;
+mod floatbars;
 mod flow;
 mod ghost;
 mod input;
@@ -169,7 +170,7 @@ struct App {
     streaming: bool,
     device_rotation: u32,
     /// (shown w, shown h, settings open) the window was last fitted to.
-    fitted: Option<(u32, u32, bool)>,
+    fitted: Option<(u32, u32, bool, bool)>,
     /// Logical window size ZenLink itself last set while fitting; any other
     /// size while streaming means the user resized the window.
     fit_set: Option<(f32, f32)>,
@@ -279,6 +280,49 @@ struct App {
     android_encoders: std::collections::HashMap<String, Vec<zenlink_android::encoders::Encoder>>,
     /// This session's working configuration was saved (lastGood).
     android_good_saved: bool,
+    /// Grace deadline before auto-hiding the floating bottom dock.
+    bar_hide_at: Option<Instant>,
+}
+
+/// The mouse pointer in window coordinates (logical px), when it is over our window.
+fn cursor_client(ui: &AppWindow, sf: f32) -> Option<(f32, f32)> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::ScreenToClient;
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, IsChild, WindowFromPoint};
+    let hwnd = hwnd_of(ui.window())?;
+    let mut pt = POINT::default();
+    let over = unsafe {
+        GetCursorPos(&mut pt).is_ok() && {
+            let under = WindowFromPoint(pt);
+            !under.0.is_null() && (under == hwnd || IsChild(hwnd, under).as_bool())
+        }
+    };
+    if !over || !unsafe { ScreenToClient(hwnd, &mut pt) }.as_bool() {
+        return None;
+    }
+    Some((pt.x as f32 / sf, pt.y as f32 / sf))
+}
+
+/// True when the mouse pointer is over the stage's bottom edge (or the
+/// visible floating dock) inside our window.
+fn cursor_near_bottom(ui: &AppWindow, sf: f32) -> bool {
+    let Some((cx, cy)) = cursor_client(ui, sf) else {
+        return false;
+    };
+    let (sx, sy, sw, sh) = (
+        ui.get_stage_x(),
+        ui.get_stage_y(),
+        ui.get_stage_w(),
+        ui.get_stage_h(),
+    );
+    if cx >= sx && cx <= sx + sw && cy >= sy + sh - 28.0 && cy <= sy + sh {
+        return true;
+    }
+    ui.get_bar_visible()
+        && cx >= ui.get_bar_x() - 10.0
+        && cx <= ui.get_bar_x() + ui.get_bar_w() + 10.0
+        && cy >= ui.get_bar_y() - 10.0
+        && cy <= sy + sh
 }
 
 /// ZenLink's own full screen (the window covers the monitor). winit's full
@@ -1009,6 +1053,17 @@ const PIC_INSET: f32 = 6.0;
 /// Narrowest window that still fits the header (logo, name, buttons,
 /// window controls).
 const MIN_W: f32 = 470.0;
+/// Phone-only look: the floating header without wordmark and full screen button.
+const MIN_W_BARE: f32 = 380.0;
+
+fn min_w(ui: &AppWindow) -> f32 {
+    if ui.get_bare() { MIN_W_BARE } else { MIN_W }
+}
+
+/// Phone-only look: the picture reaches the window edge.
+fn pic_inset(ui: &AppWindow) -> f32 {
+    if ui.get_bare() { 0.0 } else { PIC_INSET }
+}
 /// How long ZenLink trusts that an overlay it opened is still open.
 const PANEL_TTL: Duration = Duration::from_secs(20);
 
@@ -1036,8 +1091,8 @@ fn fit_prefs_key(p: &Prefs) -> String {
 /// Default fitted picture size (logical px, without chrome) for `shown`.
 fn default_fit(ui: &AppWindow, shown: (u32, u32)) -> Option<(f32, f32)> {
     let (_, _, ww, wh) = work_area(ui)?;
-    let chrome_w = ui.get_chrome_w() + 2.0 * PIC_INSET;
-    let chrome_h = ui.get_chrome_h() + 2.0 * PIC_INSET;
+    let chrome_w = ui.get_chrome_w() + 2.0 * pic_inset(ui);
+    let chrome_h = ui.get_chrome_h() + 2.0 * pic_inset(ui);
     let aspect = shown.0 as f32 / shown.1.max(1) as f32;
     // The window takes up to 85% of the screen's height (was 62%: too small).
     let max_h = wh * 0.85 - chrome_h;
@@ -1054,8 +1109,8 @@ fn default_fit(ui: &AppWindow, shown: (u32, u32)) -> Option<(f32, f32)> {
 /// resizing, relative to the default fit (kept within the screen).
 fn fit_window(ui: &AppWindow, shown: (u32, u32), scale: f32) -> Option<(f32, f32)> {
     let (wx, wy, ww, wh) = work_area(ui)?;
-    let chrome_w = ui.get_chrome_w() + 2.0 * PIC_INSET;
-    let chrome_h = ui.get_chrome_h() + 2.0 * PIC_INSET;
+    let chrome_w = ui.get_chrome_w() + 2.0 * pic_inset(ui);
+    let chrome_h = ui.get_chrome_h() + 2.0 * pic_inset(ui);
     let (mut sw, mut sh) = default_fit(ui, shown)?;
     if scale > 0.0 {
         let k = scale
@@ -1065,7 +1120,7 @@ fn fit_window(ui: &AppWindow, shown: (u32, u32), scale: f32) -> Option<(f32, f32
         sw *= k;
         sh *= k;
     }
-    let size = LogicalSize::new((sw + chrome_w).max(MIN_W), (sh + chrome_h).max(440.0));
+    let size = LogicalSize::new((sw + chrome_w).max(min_w(ui)), (sh + chrome_h).max(440.0));
     ui.window().set_size(size);
     keep_on_screen(ui, (wx, wy, ww, wh), size);
     Some((size.width, size.height))
@@ -3827,11 +3882,12 @@ fn main() -> Result<(), slint::PlatformError> {
             let dur = Duration::from_millis(if open { 320 } else { 240 });
             let to = if open { 1.0 } else { 0.0 };
             let from = ui.get_sp();
+            let bare = ui.get_bare();
             APP.with_borrow_mut(|a| {
                 a.slide = Some((from, to, Instant::now(), dur));
                 a.hold_stage = Some(stage);
-                if let Some((w, h, _)) = a.fitted {
-                    a.fitted = Some((w, h, open));
+                if let Some((w, h, _, _)) = a.fitted {
+                    a.fitted = Some((w, h, open, bare));
                 }
             });
         });
@@ -4822,7 +4878,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     );
                 }
                 let chrome = ui.get_chrome_w();
-                let target = (stage + chrome).max(MIN_W);
+                let target = (stage + chrome).max(min_w(&ui));
                 let mut lh = ui.window().size().height as f32 / sf;
                 if let Some((h, at)) = APP.with_borrow(|a| a.start_h) {
                     if at.elapsed() < Duration::from_secs(2) {
@@ -4836,7 +4892,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         keep_on_screen(&ui, wa, size);
                     }
                 }
-                let end = 16.0
+                let end = if ui.get_bare() { 0.0 } else { 16.0 }
                     + if ui.get_settings_open() { 368.0 } else { 0.0 }
                     + if ui.get_menu_open() { 216.0 } else { 0.0 }
                     + if ui.get_drawer_screen() || ui.get_drawer_files() { 448.0 } else { 0.0 };
@@ -4857,6 +4913,47 @@ fn main() -> Result<(), slint::PlatformError> {
             if on_android {
                 android_tick(&ui);
             }
+            let want_bar = if ui.get_bare() {
+                // Phone-only: the bars show only near the top or bottom edge (or over a
+                // shown bar), so using the middle of the picture never brings them up.
+                let edge = floatbars::cursor_on_edge(&ui);
+                let now = Instant::now();
+                APP.with_borrow_mut(|a| {
+                    if edge {
+                        a.bar_hide_at = Some(now + Duration::from_millis(600));
+                    }
+                    a.bar_hide_at.is_some_and(|t| now < t)
+                })
+            } else if ui.get_bar_live() {
+                if cursor_near_bottom(&ui, sf) {
+                    APP.with_borrow_mut(|a| {
+                        a.bar_hide_at = Some(Instant::now() + Duration::from_millis(450));
+                    });
+                    true
+                } else {
+                    APP.with_borrow_mut(|a| {
+                        let keep = a.bar_hide_at.is_some_and(|t| Instant::now() < t);
+                        if !keep {
+                            a.bar_hide_at = None;
+                        }
+                        keep
+                    })
+                }
+            } else {
+                APP.with_borrow_mut(|a| a.bar_hide_at = None);
+                false
+            };
+            if want_bar != ui.get_bar_hover() {
+                ui.set_bar_hover(want_bar);
+            }
+            // Phone-only: header pill and dock as windows outside the picture.
+            let float = want_bar
+                && ui.get_bare()
+                && !ui.get_overlay_open()
+                && !ghost::is_on()
+                && !ui.window().is_minimized()
+                && !tray::HIDDEN.load(Relaxed);
+            floatbars::sync(&ui, float, float && ui.get_bar_live());
             APP.with_borrow_mut(|a| {
                 // The "Connect a device" page and the close dialog cover the stage: hide the picture meanwhile.
                 let streaming = ((a.streaming && on_apple) || (a.android_live && on_android))
@@ -4883,7 +4980,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 // Auto-Fit: shrink the native view to the picture itself, so the
                 // glass stage shows around it instead of black letterbox bars.
                 // Even inset on every side inside the glass stage.
-                let inset = PIC_INSET * sf;
+                let inset = pic_inset(&ui) * sf;
                 if p.fit != "fill" {
                     x += inset;
                     y += inset;
@@ -4902,18 +4999,28 @@ fn main() -> Result<(), slint::PlatformError> {
                 let mut holes = Vec::new();
                 let px = |v: f32| (v * sf).round() as i32;
                 if ui.get_tip_on() {
-                    holes.push((px(ui.get_tip_x()), px(ui.get_tip_y()), px(ui.get_tip_w()), px(ui.get_tip_h())));
+                    holes.push((px(ui.get_tip_x()), px(ui.get_tip_y()), px(ui.get_tip_w()), px(ui.get_tip_h()), px(9.0)));
+                }
+                if ui.get_bare() && ui.get_bar_hover() {
+                    // Resize grip: the window's bottom-right corner only, no frame around the picture.
+                    if !ui.get_fullscreen() && !ui.get_is_maximized() {
+                        let (ww, wh) = (ui.window().size().to_logical(sf).width, ui.window().size().to_logical(sf).height);
+                        holes.push((px(ww - 12.0), px(wh - 12.0), px(12.0), px(12.0), 0));
+                    }
+                }
+                if ui.get_bar_visible() && ui.get_bar_w() > 0.0 {
+                    holes.push((px(ui.get_bar_x()), px(ui.get_bar_y()), px(ui.get_bar_w()), px(ui.get_bar_h()), px(ui.get_bar_h() / 2.0)));
                 }
                 if !ui.get_toast().is_empty() {
                     // 36 px high, rising 16 px into place above the dock.
                     let (ww, wh) = (ui.window().size().to_logical(sf).width, ui.window().size().to_logical(sf).height);
                     let tw = ui.get_toast_w();
-                    holes.push((px((ww - tw) / 2.0), px(wh - 104.0), px(tw), px(52.0)));
+                    holes.push((px((ww - tw) / 2.0), px(wh - 104.0), px(tw), px(52.0), 0));
                 }
                 if !ui.get_transfer().is_empty() {
                     let (ww, wh) = (ui.window().size().to_logical(sf).width, ui.window().size().to_logical(sf).height);
                     let tw = ui.get_transfer_w();
-                    holes.push((px((ww - tw) / 2.0), px(wh - 150.0), px(tw), px(40.0)));
+                    holes.push((px((ww - tw) / 2.0), px(wh - 150.0), px(tw), px(40.0), 0));
                 }
                 if (ui.get_android_apps_open() && on_android) || ui.get_drop_hover() || ui.get_files_open() {
                     holes.push((
@@ -4921,18 +5028,29 @@ fn main() -> Result<(), slint::PlatformError> {
                         px(ui.get_launcher_y()),
                         px(ui.get_launcher_w()),
                         px(ui.get_launcher_h()),
+                        0,
                     ));
                 }
                 v.set_holes(&holes);
-                v.set_bounds(x.round() as i32, y.round() as i32, w.round() as i32, h.round() as i32, streaming, ((22.0 - PIC_INSET) * sf).round() as i32);
+                // Phone-only: the window's own corners (square in full screen / maximised).
+                let radius = if !ui.get_bare() {
+                    22.0 - PIC_INSET
+                } else if ui.get_fullscreen() || ui.get_is_maximized() {
+                    0.0
+                } else {
+                    12.0
+                };
+                v.set_bounds(x.round() as i32, y.round() as i32, w.round() as i32, h.round() as i32, streaming, (radius * sf).round() as i32);
                 let shown = v.shown_size();
                 if a.fit_prefs.is_none() {
                     a.fit_prefs = Some(fit_prefs_key(&p));
                 }
                 let free = a.full_restore.is_none() && !ui.window().is_maximized();
                 if streaming && p.fit_window && shown.0 > 0 && free {
-                    let key = (shown.0, shown.1, ui.get_settings_open());
-                    if a.fitted != Some(key) {
+                    // The phone-only look has no chrome: refit when it comes or goes,
+                    // after any panel slide (that one sizes the window itself).
+                    let key = (shown.0, shown.1, ui.get_settings_open(), ui.get_bare());
+                    if a.fitted != Some(key) && a.hold_stage.is_none() {
                         a.fitted = Some(key);
                         a.fit_set = fit_window(&ui, shown, a.user_scale);
                     } else if a.hold_stage.is_none() {
@@ -4942,8 +5060,8 @@ fn main() -> Result<(), slint::PlatformError> {
                         let moved = a.fit_set.map(|(w, h)| (cur.width - w).abs() > 2.0 || (cur.height - h).abs() > 2.0).unwrap_or(false);
                         if moved {
                             if let Some((dw, dh)) = default_fit(&ui, shown) {
-                                let cw = ui.get_chrome_w() + 2.0 * PIC_INSET;
-                                let ch = ui.get_chrome_h() + 2.0 * PIC_INSET;
+                                let cw = ui.get_chrome_w() + 2.0 * pic_inset(&ui);
+                                let ch = ui.get_chrome_h() + 2.0 * pic_inset(&ui);
                                 let k = ((cur.width - cw) / dw).min((cur.height - ch) / dh);
                                 if k.is_finite() && k > 0.0 {
                                     a.user_scale = k.clamp(0.2, 4.0);

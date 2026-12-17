@@ -125,6 +125,7 @@ pub fn defaults() -> Prefs {
         lang: system_lang().into(),
         fit: "contain".into(),
         fit_window: true,
+        phone_only: true,
         rotation: "auto".into(),
         crop_l: 0.0,
         crop_t: 0.0,
@@ -220,6 +221,7 @@ pub fn from_value(v: &Value) -> Prefs {
     }
     s("fit", &mut p.fit, &["contain", "cover", "fill"]);
     b("fitWindow", &mut p.fit_window);
+    b("phoneOnly", &mut p.phone_only);
     s(
         "rotation",
         &mut p.rotation,
@@ -333,7 +335,8 @@ pub fn write_atomic(f: &std::path::Path, body: &[u8]) {
 }
 
 pub fn to_value(p: &Prefs) -> Value {
-    json!({
+    // One more key inside json! hits the macro recursion limit.
+    let mut v = json!({
         "version": 3, "theme": p.theme.as_str(), "glassOn": p.glass_on, "glassThick": p.glass, "lens": p.lens, "lang": p.lang.as_str(), "fit": p.fit.as_str(),
         "fitWindow": p.fit_window, "rotation": p.rotation.as_str(),
         "cropL": p.crop_l, "cropT": p.crop_t, "cropR": p.crop_r, "cropB": p.crop_b,
@@ -346,7 +349,9 @@ pub fn to_value(p: &Prefs) -> Value {
         "androidBitrate": p.android_bitrate.as_str(), "androidCodec": p.android_codec.as_str(),
         "androidProfile": p.android_profile.as_str(), "androidEncoder": p.android_encoder.as_str(),
         "updateCheck": p.update_check, "updateChannel": p.update_channel.as_str(),
-    })
+    });
+    v["phoneOnly"] = p.phone_only.into();
+    v
 }
 
 #[cfg(test)]
