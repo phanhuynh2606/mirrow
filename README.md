@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="ZenshiroDev/resources/assets/logo.png" width="180" height="180" alt="ZenLink logo" style="border-radius: 40px; box-shadow: 0 16px 36px rgba(255, 79, 163, 0.35);">
+  <img src="ZenshiroDev/resources/assets/logo.png" width="180" height="180" alt="Mirrow logo" style="border-radius: 40px; box-shadow: 0 16px 36px rgba(255, 79, 163, 0.35);">
 </p>
 
-<h1 align="center">ZenLink</h1>
+<h1 align="center">Mirrow</h1>
 
 <h3 align="center">Your phone, on your PC.</h3>
 
@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Download-v2.5.17-FF4FA3?style=for-the-badge" alt="Download v2.5.17"></a>
-  <a href="https://zenvyzenshiro.github.io/zenlink/"><img src="https://img.shields.io/badge/Website-zenlink-1f1f2e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇_Download-Mirrow-FF4FA3?style=for-the-badge" alt="Download Mirrow"></a>
+  <a href="https://github.com/zenvyzenshiro/zenlink"><img src="https://img.shields.io/badge/Upstream-ZenLink-1f1f2e?style=for-the-badge&logo=github&logoColor=white" alt="Upstream: ZenLink"></a>
 </p>
 
 <p align="center">
@@ -21,19 +21,18 @@
 </p>
 
 <p align="center">
-  <a href="https://zenvyzenshiro.github.io/zenlink/"><img src="https://img.shields.io/badge/Website-zenvyzenshiro.github.io%2Fzenlink-FF4FA3?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
-  <a href="https://github.com/zenvyzenshiro"><img src="https://img.shields.io/badge/Developer-Zenvy%20Zenshiro-FF4FA3?style=flat-square&logo=github" alt="Developer: Zenvy Zenshiro"></a>
-  <a href="https://sociabuzz.com/zenvy/tribe" target="_blank"><img src="https://img.shields.io/badge/♥_Support_on-Sociabuzz-FF4FA3?style=flat-square&logo=buymeacoffee&logoColor=white" alt="Support on Sociabuzz"></a>
+  <a href="https://github.com/phanhuynh2606/mirrow"><img src="https://img.shields.io/badge/Maintainer-phanhuynh2606-FF4FA3?style=flat-square&logo=github" alt="Maintainer: phanhuynh2606"></a>
+  <a href="https://github.com/zenvyzenshiro/zenlink"><img src="https://img.shields.io/badge/Based%20on-ZenLink%20(Zenvy%20Zenshiro)-1f1f2e?style=flat-square&logo=github" alt="Based on ZenLink"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-green.svg?style=flat-square" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Verified%20OS-Windows%2011%20(Build%2026200%2C%2064--bit)-0078D4.svg?style=flat-square&logo=windows" alt="Verified OS: Windows 11 build 26200">
   <img src="https://img.shields.io/badge/Verified%20Device-iPad%20(11th%20gen%2C%20iOS%2027.0.1)-000000.svg?style=flat-square&logo=apple" alt="Verified device: iPad (11th gen), iOS 27.0.1">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/zenvyzenshiro/zenlink?style=flat-square&color=FF4FA3" alt="Latest release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/github/downloads/zenvyzenshiro/zenlink/total?style=flat-square&color=FF4FA3&label=Downloads" alt="Total downloads"></a>
-  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/zenvyzenshiro/zenlink?style=flat-square&color=FF4FA3" alt="GitHub stars"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/phanhuynh2606/mirrow?style=flat-square&color=FF4FA3" alt="Latest release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/phanhuynh2606/mirrow/total?style=flat-square&color=FF4FA3&label=Downloads" alt="Total downloads"></a>
+  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/phanhuynh2606/mirrow?style=flat-square&color=FF4FA3" alt="GitHub stars"></a>
 </p>
 
 > [!NOTE]
-> **Mirrow** (`phanhuynh2606/mirrow`) is a customized/remake build based on [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) by **Zenvy Zenshiro** (GPL-3.0), maintained with upstream sync.
+> **Mirrow** (`phanhuynh2606/mirrow`) is a customized/remake build based on [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) by **Zenvy Zenshiro** (GPL-3.0), maintained with upstream sync. Internal binary and script names (`ZenLink.exe`, `Start ZenLink.bat`, etc.) are kept compatible with upstream.
 
 > ### 🛡️ Tested & Verified Environment
 > - 📱 **Device**: **iPad (11th generation)**, physical device running **iOS 27.0.1**
@@ -251,9 +250,9 @@ Android ─ adb (Google) + scrcpy server ─────────────
 
 ---
 
-## 💖 Support This Project (Dukung ZenLink)
+## 💖 Support Upstream Author (Zenvy Zenshiro)
 
-Kalau **ZenLink** membantu streaming, kerja, atau main game kamu di Windows, kamu bisa mendukung pengembangannya lewat **Sociabuzz**:
+Mirrow is built on **ZenLink**. If this tool helps your streaming, work, or gaming on Windows, you can support the original ZenLink creator via **Sociabuzz**:
 
 <p align="left">
   <a href="https://sociabuzz.com/zenvy/tribe" target="_blank">
@@ -267,8 +266,9 @@ Kalau **ZenLink** membantu streaming, kerja, atau main game kamu di Windows, kam
 
 ## 📄 License & Credits
 
-- **Creator & Lead Developer**: [**Zenvy Zenshiro**](https://github.com/zenvyzenshiro).
-- **License**: ZenLink — Copyright © 2026 Zenvy Zenshiro — is free software under the GNU General Public License v3.0 or later ([GPL-3.0](LICENSE)). It comes with ABSOLUTELY NO WARRANTY.
+- **Mirrow Maintainer**: [**phanhuynh2606**](https://github.com/phanhuynh2606) (custom build / remake based on [ZenLink](https://github.com/zenvyzenshiro/zenlink)).
+- **Original Creator & Lead Developer**: [**Zenvy Zenshiro**](https://github.com/zenvyzenshiro).
+- **License**: Mirrow / ZenLink — Copyright © 2026 Zenvy Zenshiro — is free software under the GNU General Public License v3.0 or later ([GPL-3.0](LICENSE)). It comes with ABSOLUTELY NO WARRANTY.
 - **Built on**: [pane-iphone-mirror-windows](https://github.com/teyboxv1/pane-iphone-mirror-windows) (teyboxv1, GPL-3.0) · [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (Doron Zavelevsky, GPL-3.0) · [quicktime_video_hack](https://github.com/danielpaulus/quicktime_video_hack) (Daniel Paulus, MIT) · [libusb-win32](https://sourceforge.net/projects/libusb-win32/) (GPL / LGPL) · [libwdi](https://github.com/pbatard/libwdi) (Pete Batard) · [UxPlay](https://github.com/FDH2/UxPlay) / playfair (GPL-3.0) · [scrcpy](https://github.com/Genymobile/scrcpy) server (Genymobile, Apache-2.0) · Android platform-tools `adb` (Google, AOSP Apache-2.0).
 - **Libraries**: [Slint](https://github.com/slint-ui/slint) (GPL-3.0 option) · [idevice](https://github.com/jkcoxson/idevice) (MIT) · [tokio](https://github.com/tokio-rs/tokio) (MIT) · [mdns-sd](https://github.com/keepsimple1/mdns-sd) (Apache-2.0 / MIT) · [RustCrypto](https://github.com/RustCrypto) and [dalek](https://github.com/dalek-cryptography) (Apache-2.0 / MIT / BSD-3) · [plist](https://github.com/ebarnard/rust-plist) (MIT) · [windows-rs](https://github.com/microsoft/windows-rs) (Apache-2.0 / MIT).
 - Android is a trademark of Google LLC. iPhone, iPad and iOS are trademarks of Apple Inc. AirPlay is a trademark of Apple Inc. ZenLink is not affiliated with Apple, Google or TikTok.
