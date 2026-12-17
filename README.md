@@ -32,6 +32,9 @@
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/zenvyzenshiro/zenlink?style=flat-square&color=FF4FA3" alt="GitHub stars"></a>
 </p>
 
+> [!NOTE]
+> **Mirrow** (`phanhuynh2606/mirrow`) is a customized/remake build based on [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) by **Zenvy Zenshiro** (GPL-3.0), maintained with upstream sync.
+
 > ### 🛡️ Tested & Verified Environment
 > - 📱 **Device**: **iPad (11th generation)**, physical device running **iOS 27.0.1**
 > - 💻 **PC**: **Windows 11 Pro**, build 26200, 64-bit
