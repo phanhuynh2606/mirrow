@@ -31,7 +31,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const CLASS: PCWSTR = w!("ZenLinkTrayV25");
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const RUN_VALUE: PCWSTR = w!("ZenLink");
+const RUN_VALUE: PCWSTR = w!("Mirrow");
 /// Task Manager's Startup tab: enable/disable flags per Run entry.
 const APPROVED_KEY: PCWSTR =
     w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run");
@@ -60,7 +60,7 @@ pub static HIDDEN: AtomicBool = AtomicBool::new(false);
 thread_local! {
     static HWND_TRAY: Cell<Option<isize>> = const { Cell::new(None) };
     static HANDLER: RefCell<Option<Handler>> = const { RefCell::new(None) };
-    static LABELS: RefCell<(String, String)> = RefCell::new(("Open ZenLink".into(), "Quit".into()));
+    static LABELS: RefCell<(String, String)> = RefCell::new(("Open Mirrow".into(), "Quit".into()));
     static ICON_ON: Cell<bool> = const { Cell::new(false) };
     /// The icon should be shown (it may not be yet: no taskbar right after sign-in).
     static WANT: Cell<bool> = const { Cell::new(false) };
@@ -109,7 +109,7 @@ pub fn install(handler: impl Fn(Event) + 'static) {
         if let Ok(h) = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             CLASS,
-            w!("ZenLink"),
+            w!("Mirrow"),
             WS_OVERLAPPED,
             0,
             0,
@@ -150,7 +150,7 @@ fn notify(op: windows::Win32::UI::Shell::NOTIFY_ICON_MESSAGE) -> bool {
         hIcon: app_icon(),
         ..Default::default()
     };
-    for (d, s) in nid.szTip.iter_mut().zip("ZenLink".encode_utf16()) {
+    for (d, s) in nid.szTip.iter_mut().zip("Mirrow".encode_utf16()) {
         *d = s;
     }
     unsafe { Shell_NotifyIconW(op, &nid).as_bool() }
@@ -351,10 +351,10 @@ mod tests {
 
     #[test]
     fn run_command_quotes_the_path_and_starts_in_the_background() {
-        let p = std::path::Path::new(r"C:\Program Files\ZenLink\ZenLink.exe");
+        let p = std::path::Path::new(r"C:\Program Files\Mirrow\Mirrow.exe");
         assert_eq!(
             super::run_command(p),
-            r#""C:\Program Files\ZenLink\ZenLink.exe" --background"#
+            r#""C:\Program Files\Mirrow\Mirrow.exe" --background"#
         );
     }
 }

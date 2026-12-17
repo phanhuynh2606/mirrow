@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
 cd /d "%~dp0"
-title ZenLink
+title Mirrow
 
 rem --- Pinned adb: Google platform-tools. The ZenLink window downloads it on request
 rem (Android page, "Install adb") with the same revision and SHA-256 as
@@ -12,8 +12,8 @@ set "ZL_ADB_REV=37.0.1"
 set "ZL_ADB_SHA256=45f4d63113e895ebde0c90f194099a4676b6ac653bd28d54314a9e022bbc1a99"
 
 rem Installed or packaged copy: ZenLink.exe next to this file, no source code.
-if exist "%~dp0ZenLink.exe" if not exist "%~dp0Cargo.toml" (
-    start "" "%~dp0ZenLink.exe"
+if exist "%~dp0Mirrow.exe" if not exist "%~dp0Cargo.toml" (
+    start "" "%~dp0Mirrow.exe"
     exit /b 0
 )
 
@@ -31,12 +31,12 @@ if exist "%~dp0Start ZenLink.local.bat" (
 rem ZenLink.exe finds this checkout (native DLLs, driver tools, data\) through
 rem ZENLINK_SOURCE, also when CARGO_TARGET_DIR builds it outside the checkout.
 set "ZENLINK_SOURCE=%~dp0."
-set "NEXT=%~dp0ZenLink.exe"
+set "NEXT=%~dp0Mirrow.exe"
 if exist "%NEXT%" goto :start_next
 rem Source checkout: build the window from the current code first, so a
 rem manual test always runs the latest changes. Unchanged code builds in seconds.
-set "NEXT=%~dp0target\release\ZenLink.exe"
-if defined CARGO_TARGET_DIR set "NEXT=%CARGO_TARGET_DIR%\release\ZenLink.exe"
+set "NEXT=%~dp0target\release\Mirrow.exe"
+if defined CARGO_TARGET_DIR set "NEXT=%CARGO_TARGET_DIR%\release\Mirrow.exe"
 call :build_next || exit /b 1
 if not exist "%NEXT%" (
     echo ZenLink.exe isn't built yet and Rust isn't installed. Install Rust from https://rustup.rs and run this again.

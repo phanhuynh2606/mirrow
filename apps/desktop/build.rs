@@ -58,12 +58,12 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Zenvy Zenshiro"
-      VALUE "FileDescription", "ZenLink - iPhone, iPad and Android mirroring for Windows"
+      VALUE "FileDescription", "Mirrow - iPhone, iPad and Android mirroring for Windows"
       VALUE "FileVersion", "{ver}"
-      VALUE "InternalName", "ZenLink"
+      VALUE "InternalName", "Mirrow"
       VALUE "LegalCopyright", "Copyright (C) 2026 Zenvy Zenshiro. GPL-3.0-or-later."
-      VALUE "OriginalFilename", "ZenLink.exe"
-      VALUE "ProductName", "ZenLink"
+      VALUE "OriginalFilename", "Mirrow.exe"
+      VALUE "ProductName", "Mirrow"
       VALUE "ProductVersion", "{ver}"
     END
   END

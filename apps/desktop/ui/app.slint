@@ -1,11 +1,11 @@
-// ZenLink (v2.5, generation "Next") main window. Same idea as v2: header with the everyday actions,
+// Mirrow (v2.5, generation "Next") main window. Same idea as v2: header with the everyday actions,
 // the picture, a shortcut bar under it, and Settings docked at the side.
 // The window hugs the picture; opening Settings widens it, closing shrinks it.
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme, I18n } from "theme.slint";
 import { Glass, Icon, GlassButton, Seg, LangPicker, Toggle, GlassSlider, Row, Card, Chip, Tip, UiTest, TrafficLights } from "widgets.slint";
-// v2.5.1: an Android app in its own window (ZenLink.exe --android-app).
+// v2.5.1: an Android app in its own window (Mirrow.exe --android-app).
 export { AppWin } from "appwin.slint";
 import { FilePane, Files, FileRow, PlaceRow } from "filewin.slint";
 import { DeviceRail, RailDev } from "devices.slint";
@@ -123,7 +123,7 @@ component TopBar inherits Rectangle {
             }
         }
         Text {
-            text: "ZenLink";
+            text: "Mirrow";
             font-size: 14px;
             font-weight: 700;
             color: Theme.text;
@@ -247,7 +247,7 @@ component TopBar inherits Rectangle {
     }
 }
 
-// ZenLink dock: a floating glass capsule centred under the picture,
+// Mirrow dock: a floating glass capsule centred under the picture,
 // only as wide as its buttons (scrolls when the window is narrower).
 component BottomBar inherits Rectangle {
     callback action(string);
@@ -399,7 +399,7 @@ component Placeholder inherits Rectangle {
     in property <string> link: "wired";
     // Connected and saved devices; a click picks the one Start uses.
     in property <[AppleDev]> devices;
-    // AirPlay receiver on (ZenLink Studio Wi-Fi): waiting for the device.
+    // AirPlay receiver on (Mirrow Studio Wi-Fi): waiting for the device.
     in property <bool> listening;
     // Windows Firewall keeps the device out of the receiver; the button's result.
     in property <bool> firewall-blocked;
@@ -417,7 +417,7 @@ component Placeholder inherits Rectangle {
     property <string> s-same-wifi: I18n.t("Connect the iPhone/iPad and the PC to the same Wi-Fi.");
     property <string> s-cc: I18n.t("On the iPhone/iPad, open Control Center: swipe down from the top-right corner of the screen.");
     property <string> s-tap: I18n.t("Tap Screen Mirroring (the two stacked rectangles).");
-    property <string> s-pick: I18n.t("Pick ZenLinkStudio. The screen shows up here.");
+    property <string> s-pick: I18n.t("Pick MirrowStudio. The screen shows up here.");
     property <string> s-start: I18n.t("Press Start below.");
     // How to connect, step by step, while no device is there yet.
     property <[string]> steps: listening ? [s-same-wifi, s-cc, s-tap, s-pick]
@@ -429,7 +429,7 @@ component Placeholder inherits Rectangle {
         : [I18n.t("Plug the iPhone/iPad into the PC with a USB cable."),
             I18n.t("Unlock its screen."),
             I18n.t("If it asks \"Trust this computer?\", tap Trust and enter the passcode."),
-            I18n.t("First time only: turn on Developer Mode in Settings › Privacy & Security › Developer Mode, restart the device and tap Turn On. If the switch is missing, press Start once: ZenLink makes it appear."),
+            I18n.t("First time only: turn on Developer Mode in Settings › Privacy & Security › Developer Mode, restart the device and tap Turn On. If the switch is missing, press Start once: Mirrow makes it appear."),
             s-start];
     property <bool> show-steps: message == "" && !(device != "" && need != "") && steps.length > 0;
     property <bool> air: link == "wireless";
@@ -440,28 +440,28 @@ component Placeholder inherits Rectangle {
         : need == "service" ? I18n.t("Needs Apple Devices")
         : I18n.t("Needs a driver");
     property <string> need-title: need == "restore" ? I18n.t("Restore the Apple driver")
-        : need == "bind" ? I18n.t("Install the ZenLink Studio driver")
+        : need == "bind" ? I18n.t("Install the Mirrow Studio driver")
         : need == "package" ? I18n.t("libusb-win32 is not installed")
         : need == "removefilter" ? I18n.t("Remove the libusb0 filter first")
         : need == "mode" ? I18n.t("Choose a connection mode")
         : need == "wifi" ? I18n.t("Wi-Fi is not set up yet")
         : need == "service" ? I18n.t("Install Apple Devices")
         : I18n.t("Unlock it and tap Trust");
-    property <string> need-hint: need == "restore" ? I18n.t("This device uses the ZenLink Studio driver, so Apple mode cannot see it. Restore the Apple driver, or switch to ZenLink Studio.")
-        : need == "bind" ? I18n.t("ZenLink Studio uses the libusb0 driver on the device. Install it, or switch to Apple Driver mode.")
+    property <string> need-hint: need == "restore" ? I18n.t("This device uses the Mirrow Studio driver, so Apple mode cannot see it. Restore the Apple driver, or switch to Mirrow Studio.")
+        : need == "bind" ? I18n.t("Mirrow Studio uses the libusb0 driver on the device. Install it, or switch to Apple Driver mode.")
         : need == "package" ? I18n.t("Install the iOS driver of TikTok LIVE Studio or libusb-win32 once, then press Check drivers. Or use Apple Driver mode.")
         : need == "removefilter" ? I18n.t("A libusb0 filter is stacked on the Apple driver. It can crash Windows.")
-        : need == "mode" ? I18n.t("Pick Apple Driver or ZenLink Studio to continue.")
+        : need == "mode" ? I18n.t("Pick Apple Driver or Mirrow Studio to continue.")
         : need == "wifi" ? I18n.t("Plug in the cable once, then press Set up Wi-Fi in Settings. Or choose Wired.")
-        : need == "service" ? I18n.t("Windows sees the device, but Apple Mobile Device Service is not running. Install Apple Devices from the Microsoft Store (or iTunes), then plug the cable in again. Or switch to ZenLink Studio.")
+        : need == "service" ? I18n.t("Windows sees the device, but Apple Mobile Device Service is not running. Install Apple Devices from the Microsoft Store (or iTunes), then plug the cable in again. Or switch to Mirrow Studio.")
         : I18n.t("Unlock the device, tap Trust if it asks, then try again.");
     property <[[string]]> texts: flow-kind == "usbdirect" ? [
             [I18n.t("Detect device"), I18n.t("Found on USB through the libusb0 driver")],
             [I18n.t("Open the device"), I18n.t("Switching it to its screen-capture mode")],
-            [I18n.t("Check trust"), I18n.t("Keep it unlocked while ZenLink proves this PC is trusted")],
-            [I18n.t("Start stream"), I18n.t("Receiving the screen over ZenLink Studio")]]
+            [I18n.t("Check trust"), I18n.t("Keep it unlocked while Mirrow proves this PC is trusted")],
+            [I18n.t("Start stream"), I18n.t("Receiving the screen over Mirrow Studio")]]
         : flow-kind == "airplay" ? [
-            [I18n.t("Device connected"), I18n.t("Your iPhone/iPad chose ZenLinkStudio in Screen Mirroring")],
+            [I18n.t("Device connected"), I18n.t("Your iPhone/iPad chose MirrowStudio in Screen Mirroring")],
             [I18n.t("Secure connection"), I18n.t("AirPlay pairing and FairPlay key exchange")],
             [I18n.t("Receive video"), I18n.t("Decrypting the AirPlay stream")],
             [I18n.t("Start stream"), I18n.t("Receiving the screen over Wi-Fi")]]
@@ -551,7 +551,7 @@ component Placeholder inherits Rectangle {
             alignment: center;
             HowTo { width: min(root.width - 48px, 420px); steps: root.steps; }
         }
-        // The device picked ZenLinkStudio but Windows Firewall turns it away.
+        // The device picked MirrowStudio but Windows Firewall turns it away.
         if listening && firewall-blocked: HorizontalLayout {
             alignment: center;
             Rectangle {
@@ -564,14 +564,14 @@ component Placeholder inherits Rectangle {
                     padding: 12px;
                     spacing: 8px;
                     Text {
-                        text: I18n.t("Windows Firewall blocks ZenLink, so the iPhone/iPad cannot connect. Press the button below, then choose Yes.");
+                        text: I18n.t("Windows Firewall blocks Mirrow, so the iPhone/iPad cannot connect. Press the button below, then choose Yes.");
                         font-size: 12px;
                         color: Theme.text;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {
                         alignment: LayoutAlignment.start;
-                        GlassButton { primary: true; icon: "\u{E83D}"; label: I18n.t("Allow ZenLink on the network"); clicked => { root.allow-network(); } }
+                        GlassButton { primary: true; icon: "\u{E83D}"; label: I18n.t("Allow Mirrow on the network"); clicked => { root.allow-network(); } }
                     }
                     if firewall-msg != "": Text { text: firewall-msg; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
                 }
@@ -643,8 +643,8 @@ component Placeholder inherits Rectangle {
             padding-top: 4px;
             GlassButton {
                 icon: "\u{E8AB}";
-                label: (mode == "usbdirect" ? "ZenLink Studio" : "Apple Driver") + " · " + I18n.t("Change");
-                tip: I18n.t("Choose Apple Driver or ZenLink Studio");
+                label: (mode == "usbdirect" ? "Mirrow Studio" : "Apple Driver") + " · " + I18n.t("Change");
+                tip: I18n.t("Choose Apple Driver or Mirrow Studio");
                 clicked => { root.change-mode(); }
             }
             Seg {
@@ -898,10 +898,10 @@ component CloseDialog inherits Rectangle {
             HorizontalLayout {
                 spacing: 12px;
                 Image { source: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png"); width: 36px; height: 36px; }
-                Text { text: I18n.t("Close ZenLink?"); font-size: 16px; font-weight: 800; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                Text { text: I18n.t("Close Mirrow?"); font-size: 16px; font-weight: 800; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
             }
             Text {
-                text: I18n.t("ZenLink can keep running in the system tray so your devices stay connected.");
+                text: I18n.t("Mirrow can keep running in the system tray so your devices stay connected.");
                 font-size: 12px;
                 color: Theme.text-2;
                 wrap: word-wrap;
@@ -938,7 +938,7 @@ component CloseDialog inherits Rectangle {
                 spacing: 8px;
                 GlassButton { label: I18n.t("Cancel"); clicked => { root.choose("", false); } }
                 Rectangle { horizontal-stretch: 1; }
-                GlassButton { label: I18n.t("Quit ZenLink"); clicked => { root.choose("quit", root.remember); } }
+                GlassButton { label: I18n.t("Quit Mirrow"); clicked => { root.choose("quit", root.remember); } }
                 GlassButton { primary: true; icon: "\u{E73F}"; label: I18n.t("Minimize to tray"); clicked => { root.choose("tray", root.remember); } }
             }
         }
@@ -989,7 +989,7 @@ component ModeChooser inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text { text: I18n.t("How should ZenLink connect?"); font-size: 16px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
+                        Text { text: I18n.t("How should Mirrow connect?"); font-size: 16px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
                         Text { text: I18n.t("Nothing connects and no driver changes until you continue."); font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
                     }
                     if root.cancelable: VerticalLayout { alignment: start; GlassButton { icon: "\u{E711}"; tip: I18n.t("Cancel"); clicked => { root.cancel(); } } }
@@ -1017,7 +1017,7 @@ component ModeChooser inherits Rectangle {
                         { ok: true, text: I18n.t("Apple's own driver, nothing to install") },
                         { ok: true, text: I18n.t("Wired or Wi-Fi (after a one-time setup with the cable)") },
                         { ok: true, text: I18n.t("iOS 17–26: Hybrid Control (experimental)") },
-                        { ok: false, text: I18n.t("iOS 16 or older: use ZenLink Studio") },
+                        { ok: false, text: I18n.t("iOS 16 or older: use Mirrow Studio") },
                     ];
                     selected: root.pick == "apple";
                     pick => { root.pick = "apple"; }
@@ -1025,7 +1025,7 @@ component ModeChooser inherits Rectangle {
                 ModeCard {
                     icon: "\u{E945}";
                     tint: #ff5fa8;
-                    title: "ZenLink Studio";
+                    title: "Mirrow Studio";
                     tag: I18n.t("For live streaming");
                     desc: I18n.t("Best quality for streaming: high bitrate (measured 12–30 Mbps), up to 60 fps, very low latency. Needs the libusb0 driver.");
                     points: [
@@ -1193,7 +1193,7 @@ component PlatformSelector inherits Rectangle {
     property <string> android-title: I18n.t("Android Smartphone / Tablet");
     property <string> android-desc: I18n.t("High-performance Android mirroring and control over USB or Wi-Fi.");
     property <[string]> apple-points: [
-        I18n.t("Apple Driver or ZenLink Studio"),
+        I18n.t("Apple Driver or Mirrow Studio"),
         I18n.t("Wired or Wi-Fi"),
     ];
     property <[string]> android-points: [
@@ -1229,11 +1229,11 @@ component PlatformSelector inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        // Brand: ZenLink is the app name; "Next" marks the generation (v2.5).
+                        // Brand: Mirrow is the app name; "Next" marks the generation (v2.5).
                         HorizontalLayout {
                             alignment: start;
                             spacing: 6px;
-                            Text { text: I18n.t("Welcome to ZenLink"); font-size: 12px; font-weight: 600; color: Theme.accent; vertical-alignment: center; }
+                            Text { text: I18n.t("Welcome to Mirrow"); font-size: 12px; font-weight: 600; color: Theme.accent; vertical-alignment: center; }
                             Text { text: "v" + AppInfo.version; font-size: 9.5px; font-weight: 700; letter-spacing: 1px; color: Theme.text-2; vertical-alignment: center; }
                         }
                         Text { text: I18n.t("Which device would you like to connect?"); font-size: 18px; font-weight: 800; color: Theme.text; wrap: word-wrap; }
@@ -1433,7 +1433,7 @@ component AndroidVideoCard inherits Card {
     icon: "\u{E714}";
     tint-a: #3ddc84;
     tint-b: #1f9d55;
-    info: I18n.t("A profile fills in resolution, FPS, bitrate and codec; change one value and the profile becomes Custom. Each phone keeps its own settings (the same over USB and Wi-Fi). Encoders are read from the phone on the first mirroring; if the chosen encoder fails, ZenLink tries another hardware encoder, then H.264, at most 4 times, and keeps your choice.");
+    info: I18n.t("A profile fills in resolution, FPS, bitrate and codec; change one value and the profile becomes Custom. Each phone keeps its own settings (the same over USB and Wi-Fi). Encoders are read from the phone on the first mirroring; if the chosen encoder fails, Mirrow tries another hardware encoder, then H.264, at most 4 times, and keeps your choice.");
     Row { label: "Profile"; }
     Seg {
         options: ["low-latency", "balanced", "high-quality", "streaming", "custom"];
@@ -1662,7 +1662,7 @@ component AndroidHome inherits Rectangle {
     callback wifi-qr();
     callback wifi-qr-cancel();
     property <bool> wifi-open: false;
-    // adb is not bundled: ZenLink downloads Google's platform-tools on request.
+    // adb is not bundled: Mirrow downloads Google's platform-tools on request.
     in property <bool> adb-missing;
     in property <float> adb-progress: -1; // 0..1 while downloading, -1 otherwise
     in property <string> adb-error;
@@ -1696,7 +1696,7 @@ component AndroidHome inherits Rectangle {
                 if root.adb-missing: VerticalLayout {
                     spacing: 8px;
                     Text {
-                        text: I18n.t("Android needs adb, Google's official tool (about 8 MB). ZenLink downloads and installs it for you, once.");
+                        text: I18n.t("Android needs adb, Google's official tool (about 8 MB). Mirrow downloads and installs it for you, once.");
                         font-size: 12px; color: Theme.text; wrap: word-wrap;
                     }
                     if root.adb-progress >= 0: Rectangle {
@@ -2125,7 +2125,7 @@ component SettingsPanel inherits Glass {
     in-out property <Prefs> prefs;
     in property <string> driver-text;
     in property <string> connection;
-    // Cable or Wi-Fi, for both Apple Driver and ZenLink Studio.
+    // Cable or Wi-Fi, for both Apple Driver and Mirrow Studio.
     in property <string> link: "wired";
     in property <string> mode;
     in property <string> screen: "apple";
@@ -2144,7 +2144,7 @@ component SettingsPanel inherits Glass {
     in property <string> upd-channel-own: "beta";
     callback update-action(string);
     callback set-link(string);
-    // ZenLink Studio (USB Direct / AirPlay): picture and sound only. Touch,
+    // Mirrow Studio (USB Direct / AirPlay): picture and sound only. Touch,
     // keyboard, buttons, device shortcuts and auto unlock need Apple Driver mode.
     property <bool> studio: root.screen != "android" && root.mode == "usbdirect";
     // Auto unlock (Apple Driver mode): a passcode is saved on this PC.
@@ -2165,7 +2165,7 @@ component SettingsPanel inherits Glass {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
-                Text { text: "ZenLink"; font-size: 15px; font-weight: 800; color: Theme.text; }
+                Text { text: "Mirrow"; font-size: 15px; font-weight: 800; color: Theme.text; }
                 Text { text: I18n.t("Settings & controls"); font-size: 11px; color: Theme.accent; font-weight: 600; }
             }
             GlassButton { icon: "\u{E711}"; clicked => { root.close(); } }
@@ -2248,9 +2248,9 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E714}";
                     tint-a: #f87171;
                     tint-b: #dc2626;
-                    info: I18n.t("Game Capture takes the picture straight from the GPU: sharp, no window frame, and it keeps working when ZenLink is behind other windows. Window Capture also works, but it picks up the window frame too.");
+                    info: I18n.t("Game Capture takes the picture straight from the GPU: sharp, no window frame, and it keeps working when Mirrow is behind other windows. Window Capture also works, but it picks up the window frame too.");
                     Text {
-                        text: I18n.t("In OBS, add a Game Capture source → Mode: capture specific window → pick [ZenLink.exe]: ZenLink. Then select it and press Ctrl+F (Fit to screen): portrait / landscape stays centred automatically.");
+                        text: I18n.t("In OBS, add a Game Capture source → Mode: capture specific window → pick [Mirrow.exe]: Mirrow. Then select it and press Ctrl+F (Fit to screen): portrait / landscape stays centred automatically.");
                         font-size: 11.5px;
                         color: Theme.text-2;
                         wrap: word-wrap;
@@ -2275,7 +2275,7 @@ component SettingsPanel inherits Glass {
                             : prefs.audio-out == "device"
                             ? I18n.t("Sound on the device only; Windows stays silent.")
                             : root.studio
-                            ? I18n.t("ZenLink Studio over the cable can't play in both places: the sound plays on Windows.")
+                            ? I18n.t("Mirrow Studio over the cable can't play in both places: the sound plays on Windows.")
                             : root.screen == "android"
                             ? I18n.t("Sound on Windows and the phone (Android 13+; older phones: Windows only).")
                             : I18n.t("Sound on Windows and on the device.");
@@ -2318,7 +2318,7 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E92E}";
                     tint-a: #a78bfa;
                     tint-b: #7c3aed;
-                    info: I18n.t("While the PC keyboard types on the device, single keys (Space, M) go to the device; Alt and Ctrl shortcuts stay with ZenLink.");
+                    info: I18n.t("While the PC keyboard types on the device, single keys (Space, M) go to the device; Alt and Ctrl shortcuts stay with Mirrow.");
                     KeyRow { keys: "Alt + M"; text: I18n.t("Sound on the PC on / off"); }
                     KeyRow { keys: "F11 · Esc"; text: I18n.t("Full screen / leave"); }
                     KeyRow { keys: "Ctrl + ,"; text: I18n.t("Open / close Settings"); }
@@ -2342,7 +2342,7 @@ component SettingsPanel inherits Glass {
                     if root.screen != "android" && !root.studio: KeyRow { keys: "Ctrl + K"; text: I18n.t("Show / hide the on-screen keyboard"); }
                     if root.screen != "android" && !root.studio: KeyRow { keys: "Ctrl + C / X / A / Z"; text: I18n.t("Copy, cut, select all, undo in iOS"); }
                     if root.screen != "android": Text {
-                        text: root.studio ? I18n.t("ZenLink Studio is picture and sound only: device control and its shortcuts are in Apple Driver mode.")
+                        text: root.studio ? I18n.t("Mirrow Studio is picture and sound only: device control and its shortcuts are in Apple Driver mode.")
                             : I18n.t("Apple device shortcuts work in Apple Driver mode while mirroring.");
                         font-size: 11px;
                         color: Theme.text-3;
@@ -2378,7 +2378,7 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E72E}";
                     tint-a: #a78bfa;
                     tint-b: #7c3aed;
-                    info: I18n.t("Apple Driver mode only (not ZenLink Studio). ZenLink wakes the iPhone/iPad, swipes up and types your passcode or password. It is stored encrypted (Windows DPAPI) for this Windows account only and never sent anywhere. Alt+U unlocks at any time.");
+                    info: I18n.t("Apple Driver mode only (not Mirrow Studio). Mirrow wakes the iPhone/iPad, swipes up and types your passcode or password. It is stored encrypted (Windows DPAPI) for this Windows account only and never sent anywhere. Alt+U unlocks at any time.");
                     Text {
                         text: root.passcode-set ? I18n.t("A passcode is saved on this PC.") : I18n.t("No passcode saved yet.");
                         font-size: 12.5px;
@@ -2425,7 +2425,7 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E88E}";
                     tint-a: #34d399;
                     tint-b: #059669;
-                    info: I18n.t("Apple Driver uses Apple's own driver. ZenLink Studio uses libusb0 for high bitrate. Driver changes always ask for confirmation and administrator approval.");
+                    info: I18n.t("Apple Driver uses Apple's own driver. Mirrow Studio uses libusb0 for high bitrate. Driver changes always ask for confirmation and administrator approval.");
                     Text { text: connection; font-size: 12.5px; font-weight: 600; color: Theme.text; wrap: word-wrap; }
                     Text { text: driver-text; font-size: 11.5px; color: Theme.text-2; wrap: word-wrap; }
                     Row {
@@ -2440,7 +2440,7 @@ component SettingsPanel inherits Glass {
                     }
                     Text {
                         text: root.mode == "usbdirect"
-                            ? (root.link == "wireless" ? I18n.t("Wi-Fi: pick ZenLinkStudio in Screen Mirroring on the device.") : I18n.t("Wired: through the libusb0 driver, high bitrate."))
+                            ? (root.link == "wireless" ? I18n.t("Wi-Fi: pick MirrowStudio in Screen Mirroring on the device.") : I18n.t("Wired: through the libusb0 driver, high bitrate."))
                             : (root.link == "wireless" ? I18n.t("Wi-Fi: press Set up Wi-Fi once with the cable in. A plugged-in device still works over the cable.") : I18n.t("Wired: through Apple's driver."));
                         font-size: 11px;
                         color: Theme.text-3;
@@ -2448,7 +2448,7 @@ component SettingsPanel inherits Glass {
                     }
                     HorizontalLayout {
                         spacing: 6px;
-                        GlassButton { label: I18n.t("Change mode"); tip: I18n.t("Choose Apple Driver or ZenLink Studio"); clicked => { root.driver-action("mode"); } }
+                        GlassButton { label: I18n.t("Change mode"); tip: I18n.t("Choose Apple Driver or Mirrow Studio"); clicked => { root.driver-action("mode"); } }
                         GlassButton { label: I18n.t("Check drivers"); clicked => { root.driver-action("refresh"); } }
                         if !root.studio: GlassButton { label: I18n.t("Set up Wi-Fi"); clicked => { root.driver-action("wifi"); } }
                     }
@@ -2456,7 +2456,7 @@ component SettingsPanel inherits Glass {
                         spacing: 6px;
                         if root.drv-filter: GlassButton { primary: true; label: I18n.t("Remove libusb0 filter"); clicked => { root.driver-action("removefilter"); } }
                         if root.drv-restore && !root.studio: GlassButton { label: I18n.t("Restore Apple driver"); clicked => { root.driver-action("restore"); } }
-                        if root.drv-bind && root.studio: GlassButton { label: I18n.t("Install ZenLink Studio driver"); clicked => { root.driver-action("bind"); } }
+                        if root.drv-bind && root.studio: GlassButton { label: I18n.t("Install Mirrow Studio driver"); clicked => { root.driver-action("bind"); } }
                     }
                 }
 
@@ -2465,8 +2465,8 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E895}";
                     tint-a: #34d399;
                     tint-b: #059669;
-                    info: AppInfo.store ? I18n.t("This copy was installed from the Microsoft Store, so the Microsoft Store downloads and installs updates. Your settings stay.") : I18n.t("ZenLink downloads only after you press Update, straight from the official GitHub release, and checks the file's SHA-256 before running it. Your settings stay. Beta and Stable are separate apps: switching channel installs the other edition next to this one.");
-                    Text { text: "ZenLink v" + AppInfo.version; font-size: 12.5px; font-weight: 700; color: Theme.text; }
+                    info: AppInfo.store ? I18n.t("This copy was installed from the Microsoft Store, so the Microsoft Store downloads and installs updates. Your settings stay.") : I18n.t("Mirrow downloads only after you press Update, straight from the official GitHub release, and checks the file's SHA-256 before running it. Your settings stay. Beta and Stable are separate apps: switching channel installs the other edition next to this one.");
+                    Text { text: "Mirrow v" + AppInfo.version; font-size: 12.5px; font-weight: 700; color: Theme.text; }
                     if AppInfo.store: Text {
                         text: I18n.t("Microsoft Store edition: updates are installed by the Microsoft Store.");
                         font-size: 11.5px; color: Theme.text-2; wrap: word-wrap;
@@ -2535,7 +2535,7 @@ component SettingsPanel inherits Glass {
                     tint-b: #52525b;
                     Row { label: I18n.t("Always on top"); Toggle { checked: prefs.on-top; toggled(v) => { root.prefs.on-top = v; root.changed(root.prefs); } } }
                     Text {
-                        text: I18n.t("Ghost mode: press the key below while ZenLink is active. The window stays on top and clicks go to the app behind it (for example a trading chart). Press the key again, or click the tray icon, to use ZenLink again.");
+                        text: I18n.t("Ghost mode: press the key below while Mirrow is active. The window stays on top and clicks go to the app behind it (for example a trading chart). Press the key again, or click the tray icon, to use Mirrow again.");
                         font-size: 11.5px;
                         color: Theme.text-2;
                         wrap: word-wrap;
@@ -2614,7 +2614,7 @@ component SettingsPanel inherits Glass {
                     tint-a: #ec4899;
                     tint-b: #a855f7;
                     Text {
-                        text: "ZenLink v" + AppInfo.version + "  ·  Next";
+                        text: "Mirrow v" + AppInfo.version + "  ·  Next";
                         font-size: 12.5px;
                         font-weight: 700;
                         color: Theme.text;
@@ -2624,7 +2624,7 @@ component SettingsPanel inherits Glass {
                         GlassButton {
                             icon: "\u{E8B7}";
                             label: I18n.t("Open log folder");
-                            tip: I18n.t("ZenLink logs for bug reports (%LOCALAPPDATA%\\ZenLink-Next\\logs)");
+                            tip: I18n.t("Mirrow logs for bug reports (%LOCALAPPDATA%\\ZenLink-Next\\logs)");
                             clicked => { root.driver-action("logs"); }
                         }
                     }
@@ -2641,7 +2641,7 @@ component SettingsPanel inherits Glass {
                         wrap: word-wrap;
                     }
                     Text {
-                        text: I18n.t("Android is a trademark of Google LLC. iPhone, iPad and AirPlay are trademarks of Apple Inc. ZenLink is not affiliated with Google or Apple.");
+                        text: I18n.t("Android is a trademark of Google LLC. iPhone, iPad and AirPlay are trademarks of Apple Inc. Mirrow is not affiliated with Google or Apple.");
                         font-size: 10.5px;
                         color: Theme.text-3;
                         wrap: word-wrap;
@@ -2757,13 +2757,13 @@ component AppLauncher inherits Rectangle {
 // Shown in Settings › About (set from Cargo's version at start).
 export global AppInfo {
     in property <string> version;
-    // Installed from the Microsoft Store (MSIX): the Store updates ZenLink
+    // Installed from the Microsoft Store (MSIX): the Store updates Mirrow
     // and Windows Settings > Apps > Startup controls "start with Windows".
     in property <bool> store;
 }
 
 export component AppWindow inherits Window {
-    title: "ZenLink";
+    title: "Mirrow";
     icon: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png");
     background: transparent;
     // Roomy start (user's choice, 2026-11-07): taller, so the Android setup
@@ -3427,7 +3427,7 @@ export component AppWindow inherits Window {
                 Text {
                     text: root.drop-apple
                         ? (root.drop-ok ? I18n.t("Then pick the app on the iPhone/iPad (e.g. VLC, Documents). The file also shows in Files › On My iPhone.")
-                                        : I18n.t("ZenLink Studio replaces Apple's USB driver, so it cannot send files. Switch to Apple Driver in Settings."))
+                                        : I18n.t("Mirrow Studio replaces Apple's USB driver, so it cannot send files. Switch to Apple Driver in Settings."))
                         : root.drop-ok ? I18n.t("An .apk file is installed. Other files go to the phone's Download folder.") : I18n.t("Start mirroring an Android phone, then drop files here.");
                     font-size: 12px;
                     color: Theme.text-2;

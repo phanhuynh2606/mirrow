@@ -1618,7 +1618,7 @@ fn show_android(
             i18n::tr("ADB did not start. Close other apps that use ADB, then try again.")
         }
         AdbView::Foreign => {
-            i18n::tr("ADB port 5037 is used by another program. ZenLink does not change it.")
+            i18n::tr("ADB port 5037 is used by another program. Mirrow does not change it.")
         }
         AdbView::Running { version, other } => {
             let base = if list.is_empty() && phone_seen {
@@ -1631,7 +1631,7 @@ fn show_android(
             if *other {
                 format!(
                     "{base} {}",
-                    trf!("Another app's ADB server (version {version}) is running; ZenLink does not stop it.", version = version)
+                    trf!("Another app's ADB server (version {version}) is running; Mirrow does not stop it.", version = version)
                 )
             } else {
                 base
@@ -2615,7 +2615,7 @@ fn android_start(ui: &AppWindow, index: i32) {
                 log::warn!("android: {e}");
                 ui.set_android_message(
                     trf!(
-                        "The scrcpy server file is missing ({e}). Reinstall ZenLink.",
+                        "The scrcpy server file is missing ({e}). Reinstall Mirrow.",
                         e = e
                     )
                     .into(),
@@ -3175,7 +3175,7 @@ fn android_session_ok(ui: &AppWindow, st: &android::Status, using: &str) {
 /// Tray menu words in the UI language.
 fn tray_labels(p: &Prefs) -> (String, String) {
     i18n::set(p.lang.as_str()); // prefs_changed asks before apply_prefs runs
-    (i18n::tr("Open ZenLink"), i18n::tr("Quit"))
+    (i18n::tr("Open Mirrow"), i18n::tr("Quit"))
 }
 
 /// "Close to the tray": hide the window, keep the session (sound keeps
@@ -3290,7 +3290,7 @@ fn update_check(ui: &AppWindow, manual: bool) {
             match r {
                 Ok(Offer::UpToDate) => {
                     log::info!("update: up to date ({channel:?})");
-                    ui.set_upd_status(i18n::tr("ZenLink is up to date.").into());
+                    ui.set_upd_status(i18n::tr("Mirrow is up to date.").into());
                 }
                 Ok(offer) => {
                     let (rel, switch) = match offer {
@@ -3310,7 +3310,7 @@ fn update_check(ui: &AppWindow, manual: bool) {
                     ui.set_upd_version(v.clone().into());
                     ui.set_upd_switch(switch);
                     if !manual && !switch {
-                        let t = trf!("ZenLink v{v} is available. Open Settings › Updates.", v = v);
+                        let t = trf!("Mirrow v{v} is available. Open Settings › Updates.", v = v);
                         show_toast(&ui, t);
                     }
                     UPDATE_OFFER.with_borrow_mut(|o| *o = Some((rel, switch)));
@@ -3518,7 +3518,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let input = Input::new();
     let touch_on = Arc::new(AtomicBool::new(ui.get_prefs().touch));
     let gestures_on = Arc::new(AtomicBool::new(ui.get_prefs().gestures));
-    ui.set_message("Menyiapkan ZenLink…".into());
+    ui.set_message("Menyiapkan Mirrow…".into());
     // Test hook: every settings card starts with its explanation open.
     if std::env::var_os("ZL_INFO_OPEN").is_some() {
         ui.global::<UiTest>().set_info_open(true);
@@ -3698,7 +3698,7 @@ fn main() -> Result<(), slint::PlatformError> {
             } else if let Some(action) = kind.strip_prefix("drv:") {
                 run_driver(&ui, &api, action.to_string());
             } else if kind == "restart" {
-                show_toast(&ui, i18n::tr("Restarting the ZenLink service…"));
+                show_toast(&ui, i18n::tr("Restarting the Mirrow service…"));
                 let api = api.clone();
                 std::thread::spawn(move || api.post_slow("/api/app/restart", &json!({}), 20));
             }

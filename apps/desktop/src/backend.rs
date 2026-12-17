@@ -13,7 +13,7 @@ use serde_json::{json, Map, Value};
 const MODES: [&str; 2] = ["apple", "usbdirect"];
 const LINKS: [&str; 2] = ["wired", "wireless"];
 /// The AirPlay name devices pick in Screen Mirroring (airplay.rs).
-const RECEIVER: &str = "ZenLinkStudio";
+const RECEIVER: &str = "MirrowStudio";
 const CHOOSE_MODE: &str = "Choose a connection mode first.";
 
 struct Conn {

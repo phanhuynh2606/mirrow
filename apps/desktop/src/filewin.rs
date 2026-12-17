@@ -100,7 +100,7 @@ pub fn download_dir(device: &str) -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join("Downloads")
-        .join("ZenLink");
+        .join("Mirrow");
     let name = zenlink_android::files::safe_name(device).unwrap_or_else(|| "Android".into());
     base.join(zenlink_android::files::windows_safe(name))
 }
@@ -661,6 +661,6 @@ mod tests {
     fn downloads_go_to_a_safe_folder() {
         let d = download_dir("Pixel: 8/Pro");
         assert!(d.ends_with("Pixel_ 8_Pro"));
-        assert!(d.to_string_lossy().contains("ZenLink"));
+        assert!(d.to_string_lossy().contains("Mirrow"));
     }
 }

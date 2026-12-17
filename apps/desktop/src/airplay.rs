@@ -13,7 +13,7 @@ use zenlink_core::api::{Codec, CodecInfo};
 use zenlink_core::source::{RecordStream, VideoSource};
 use zenlink_core::stream::Record;
 
-const NAME: &str = "ZenLinkStudio";
+const NAME: &str = "MirrowStudio";
 /// iOS sends a keyframe only when mirroring starts: a late viewer gets the whole GOP (hub.py).
 const GOP_CAP: usize = 3600;
 

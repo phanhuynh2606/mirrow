@@ -623,7 +623,7 @@ pub fn allow_network() -> Result<(), String> {
     let exe = exe.display().to_string().replace('"', "");
     let cmd = format!(
         "/c netsh advfirewall firewall delete rule name=all dir=in program=\"{exe}\" & \
-         netsh advfirewall firewall add rule name=\"ZenLink (AirPlay)\" dir=in action=allow \
+         netsh advfirewall firewall add rule name=\"Mirrow (AirPlay)\" dir=in action=allow \
          program=\"{exe}\" enable=yes profile=any remoteip=localsubnet"
     );
     log::info!("firewall: allowing {exe} on the local network (elevated)");

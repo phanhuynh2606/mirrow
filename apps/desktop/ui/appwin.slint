@@ -1,4 +1,4 @@
-// One Android app in its own window (v2.5.1): `ZenLink.exe --android-app`.
+// One Android app in its own window (v2.5.1): `Mirrow.exe --android-app`.
 // The app runs on its own virtual display on the phone (scrcpy new_display);
 // the picture is the same native D3D11 child window as the main window's.
 // v2.6: frameless glass window like the main one (own header, traffic
@@ -7,7 +7,7 @@ import { Theme, I18n } from "theme.slint";
 import { Glass, GlassButton, TrafficLights } from "widgets.slint";
 
 export component AppWin inherits Window {
-    title: root.screen ? root.device + " · ZenLink" : root.app-name + " · " + root.device + " · ZenLink";
+    title: root.screen ? root.device + " · Mirrow" : root.app-name + " · " + root.device + " · Mirrow";
     icon: @image-url("../../../ZenshiroDev/resources/assets/logo-256.png");
     no-frame: true;
     background: transparent;
@@ -100,7 +100,7 @@ export component AppWin inherits Window {
                         primary: true;
                         icon: "\u{E8A0}";
                         label: I18n.t("Merge");
-                        tip: I18n.t("Move this phone back into the main ZenLink window");
+                        tip: I18n.t("Move this phone back into the main Mirrow window");
                         clicked => { root.action("merge"); }
                     }
                     GlassButton {

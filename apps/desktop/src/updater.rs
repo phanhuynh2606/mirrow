@@ -180,7 +180,7 @@ fn split_url(url: &str) -> Option<(&str, &str)> {
 
 fn get(url: &str, accept: &str) -> Result<Response, String> {
     let (host, path) = split_url(url).ok_or("not an https URL")?;
-    let agent = HSTRING::from(format!("ZenLink-Updater/{}", env!("CARGO_PKG_VERSION")));
+    let agent = HSTRING::from(format!("Mirrow-Updater/{}", env!("CARGO_PKG_VERSION")));
     unsafe {
         let session = Handle(WinHttpOpen(
             &agent,
@@ -511,7 +511,7 @@ mod tests {
     fn replace_only_an_exe_next_to_this_one() {
         let me = std::env::current_exe().unwrap();
         let dir = me.parent().unwrap();
-        let other = dir.join("ZenLink-old.exe");
+        let other = dir.join("Mirrow-old.exe");
         assert_eq!(
             replace_target(&format!("{REPLACE_ARG}{}", other.display())),
             Some(other)
