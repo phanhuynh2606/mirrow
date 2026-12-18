@@ -438,7 +438,7 @@ html[data-theme="light"] { --w-bg: rgba(246, 246, 250, .82); --w-fill: rgba(0, 0
 }
 .device.tablet .page .icon:nth-child(n+19) { display: none; }
 
-/* ---- 1:1 with the ZenLink 2.5 window ----------------------------------- */
+/* ---- 1:1 with the Mirrow 2.5 window ------------------------------------ */
 html[data-theme="dark"] { --w-bg: rgba(28, 28, 31, .78); --w-panel: rgba(255, 255, 255, .045); --w-card: rgba(255, 255, 255, .06); --w-chip: rgba(255, 255, 255, .08); --w-seg-on: rgba(255, 255, 255, .16); --dotc: rgba(255, 115, 188, .55); }
 html[data-theme="light"] { --w-bg: rgba(238, 238, 243, .72); --w-panel: rgba(255, 255, 255, .42); --w-card: rgba(255, 255, 255, .62); --w-chip: rgba(255, 255, 255, .78); --w-seg-on: #fff; --dotc: rgba(232, 80, 156, .55); }
 .app { --glassk: 1; border-radius: 16px; }
@@ -471,21 +471,32 @@ button.gb { all: unset; box-sizing: border-box; cursor: pointer; height: 36px; m
 .stage .note { bottom: 14px; }
 .screen { cursor: pointer; }
 
-/* settings panel (scrolls, like the app) */
+/* settings panel (5 tabs, matching the app) */
 .setp { min-width: 0; overflow: hidden; border-radius: 20px; background: var(--w-panel); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-hi); display: flex; flex-direction: column; opacity: 0; transition: opacity .35s; }
 .app.set-open .setp { opacity: 1; }
-.setp .hd { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px; }
+.setp .hd { display: flex; align-items: center; gap: 10px; padding: 12px 12px 6px; }
 .setp .hd img { width: 34px; height: 34px; border-radius: 9px; }
 .setp .hd b { display: block; font-size: 15px; }
 .setp .hd small { color: var(--w-acc); font-size: 11.5px; }
 .setp .hd button { all: unset; cursor: pointer; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--w-chip); border: 1px solid var(--app-line); }
 .setp .hd button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+.stabs { display: flex; gap: 4px; padding: 0 12px 8px; }
+.stabs button { all: unset; cursor: pointer; flex: 1; min-width: 0; height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-2); transition: background .2s, color .2s; }
+.stabs button:hover { background: var(--w-chip); }
+.stabs button.on { background: var(--w-seg-on); color: var(--text); font-weight: 600; }
+.stabs button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stabs button.on svg { stroke: var(--w-acc); }
+.stabs button span { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 .setp .sc { flex: 1; overflow-y: auto; padding: 0 10px 12px; display: grid; align-content: start; gap: 10px; overscroll-behavior: contain; scrollbar-width: thin; }
 .scard { padding: 12px 14px 14px; border-radius: 18px; background: var(--w-card); border: 1px solid var(--app-line); display: grid; gap: 10px; font-size: 13px; }
 .scard h5 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; }
 .scard h5 i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--ta), var(--tb)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 .scard h5 i svg { width: 15px; height: 15px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.scard h5 u { margin-left: auto; width: 15px; height: 15px; border-radius: 50%; border: 1.3px solid var(--text-3); font: 600 9px/12px var(--sans); color: var(--text-3); text-align: center; text-decoration: none; }
+.scard h5 button.sinfo { all: unset; cursor: pointer; margin-left: auto; width: 17px; height: 17px; border-radius: 50%; border: 1.3px solid var(--text-3); font: 600 9.5px/15px var(--sans); color: var(--text-3); text-align: center; transition: border-color .2s, color .2s; }
+.scard h5 button.sinfo.on, .scard h5 button.sinfo:hover { border-color: var(--w-acc); color: var(--w-acc); }
+.scard p.sinfo-body { margin: 0; color: var(--text-2); font-size: 12px; line-height: 1.5; padding-top: 2px; border-top: 1px solid var(--app-line); }
+.app.phone-only:not(.set-open) .stage { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.app.phone-only:not(.set-open) .stage::before { opacity: .25; }
 .scard p { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
 .sseg { display: flex; padding: 3px; border-radius: 99px; background: var(--w-chip); }
 .sseg button { all: unset; cursor: pointer; flex: 1; text-align: center; white-space: nowrap; padding: 6px 4px; border-radius: 99px; font-size: 12.5px; color: var(--text-2); transition: background .2s, color .2s; }
