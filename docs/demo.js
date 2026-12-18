@@ -319,8 +319,8 @@
       row(L("Jendela ikut ukuran layar", "Window follows the screen"), tog("follow", true), L("Potret / lanskap otomatis", "Portrait / landscape automatically")) +
       row(L("Rotasi", "Rotation"), "") + seg("rot", [["auto", "Auto"], ["0", "0°"], ["90", "90°"], ["180", "180°"], ["270", "270°"]]));
     h += card(L("Rekam / live di OBS", "Record / stream in OBS"), "obs", "#f87171", "#dc2626",
-      `<p>${L("Di OBS, tambah sumber Game Capture → Mode: tangkap jendela tertentu → pilih [ZenLink.exe]: ZenLink. Lalu pilih sumbernya dan tekan Ctrl+F (Fit to screen): gambar potret/lanskap otomatis pas di tengah.",
-        "In OBS, add a Game Capture source → Mode: capture a specific window → pick [ZenLink.exe]: ZenLink. Then select the source and press Ctrl+F (Fit to screen): portrait or landscape lands centred automatically.")}</p>`);
+      `<p>${L("Di OBS, tambah sumber Game Capture → Mode: tangkap jendela tertentu → pilih [Mirrow.exe]: Mirrow. Lalu pilih sumbernya dan tekan Ctrl+F (Fit to screen): gambar potret/lanskap otomatis pas di tengah.",
+        "In OBS, add a Game Capture source → Mode: capture a specific window → pick [Mirrow.exe]: Mirrow. Then select the source and press Ctrl+F (Fit to screen): portrait or landscape lands centred automatically.")}</p>`);
     h += card(L("Audio perangkat → PC", "Device audio → PC"), "audio", "#fb923c", "#ea580c",
       seg("audio", [["pc", L("Di PC ini", "On this PC")], ["device", L("Hanya perangkat", "Device only")]]) +
       row(L("Volume PC", "PC volume"), `<span class="val">${ui.vol}%</span>`) + range("vol") + row("Lip sync", tog("lips", true)));
@@ -341,7 +341,7 @@
       row(L("Mulai bersama Windows", "Start with Windows"), tog("autostart", false)) + row(L("Tutup ke tray", "Close to the tray"), tog("tray", false)) +
       row(L("Selalu di atas", "Always on top"), tog("top", false)) + row(L("Statistik di header", "Stats in the header"), tog("stats", true)));
     const keep = setp.querySelector(".sc") ? setp.querySelector(".sc").scrollTop : 0;
-    setp.innerHTML = `<div class="hd"><img src="logo.png" alt=""><div><b>ZenLink</b><small>${L("Pengaturan & kontrol", "Settings & control")}</small></div><button type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sc">${h}</div>`;
+    setp.innerHTML = `<div class="hd"><img src="logo.png" alt=""><div><b>Mirrow</b><small>${L("Pengaturan & kontrol", "Settings & control")}</small></div><button type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sc">${h}</div>`;
     setp.querySelector(".sc").scrollTop = keep;
   };
   const applyView = () => {

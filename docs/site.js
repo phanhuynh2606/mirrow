@@ -181,14 +181,14 @@
     const text = document.getElementById("fb-text").value.trim();
     if (!text) return;
     const title = text.split("\n")[0].slice(0, 70);
-    const url = `https://github.com/zenvyzenshiro/zenlink/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
+    const url = `https://github.com/phanhuynh2606/mirrow/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
     window.open(url, "_blank", "noopener");
   });
 
   // --- live version, file links, SHA-256 and download total from GitHub ------------
   // Refreshed every 5 minutes and when the tab comes back (GitHub allows 60
   // unauthenticated requests per hour).
-  const repo = "zenvyzenshiro/zenlink";
+  const repo = "phanhuynh2606/mirrow";
   let loadedAt = 0;
   function load() {
     loadedAt = Date.now();

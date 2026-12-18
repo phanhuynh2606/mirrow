@@ -92,7 +92,7 @@ jobs:
           name: portable-unsigned
           path: out/release/*-Portable.exe
 
-      - name: Sign ZenLink.exe
+      - name: Sign Mirrow.exe
         if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v1
         with:

@@ -2,10 +2,10 @@
 .SYNOPSIS
   Builds the ZenLink release files into out\release\ (work folders: out\build, out\dist):
 
-    ZenLink-v<ver>-Portable.exe           one ZenLink.exe, nothing to install
-    ZenLink-v<ver>-Setup.exe              installer (Inno Setup 6)
-    ZenLink-v<ver>-Setup-Direct.exe       the portable exe that installs itself (R61), if SAC blocks Setup
-    ZenLink-v<ver>-Manual.zip             manual install: ZenLink.exe + source + Start ZenLink.bat
+    Mirrow-v<ver>-Portable.exe            one Mirrow.exe, nothing to install
+    Mirrow-v<ver>-Setup.exe               installer (Inno Setup 6)
+    Mirrow-v<ver>-Setup-Direct.exe        the portable exe that installs itself (R61), if SAC blocks Setup
+    Mirrow-v<ver>-Manual.zip              manual install: Mirrow.exe + source + Start ZenLink.bat
 
   ZenLink is one Rust program (apps\desktop, ZenshiroDev\crates\); the Python backend was
   removed in v2.5.12. Needs cargo (rustup).
@@ -126,8 +126,8 @@ Write-Host "[2/3] Building the portable single-file ZenLink.exe..." -ForegroundC
 $portableTarget = Join-Path $rustTarget "portable"
 & cargo build --profile $cargoProfile --manifest-path Cargo.toml -p zenlink-app --features portable --target-dir $portableTarget --config $remap
 if ($LASTEXITCODE) { throw "cargo (portable) failed" }
-Copy-Item (Join-Path $portableTarget "$cargoProfile\Mirrow.exe") (Join-Path $release "ZenLink-v$Version-Portable.exe")
-Invoke-Sign @(Join-Path $release "ZenLink-v$Version-Portable.exe")
+Copy-Item (Join-Path $portableTarget "$cargoProfile\Mirrow.exe") (Join-Path $release "Mirrow-v$Version-Portable.exe")
+Invoke-Sign @(Join-Path $release "Mirrow-v$Version-Portable.exe")
 
 Write-Host "[3/3] Building the installers and the source zip..." -ForegroundColor Magenta
 $iscc = @(
@@ -148,18 +148,18 @@ if ($LASTEXITCODE) { throw "Inno Setup failed" }
 Invoke-Sign @(Get-ChildItem $release -Filter "*-Setup.exe" | ForEach-Object FullName)
 # Setup-Direct.exe: the portable exe under another name installs itself (apps\desktop\src\install.rs).
 # Twice the size, but no Setup.tmp: for PCs where Smart App Control blocks Inno's (B-63).
-Copy-Item (Join-Path $release "ZenLink-v$Version-Portable.exe") (Join-Path $release "ZenLink-v$Version-Setup-Direct.exe")
+Copy-Item (Join-Path $release "Mirrow-v$Version-Portable.exe") (Join-Path $release "Mirrow-v$Version-Setup-Direct.exe")
 if (git status --porcelain) { Write-Warning "Uncommitted changes: Manual.zip holds the last commit (HEAD), not the working tree." }
-$srcZip = Join-Path $release "ZenLink-v$Version-Manual.zip"
-git archive --format=zip --prefix="ZenLink-v$Version/" -o $srcZip HEAD
-# Ready-built ZenLink.exe next to Start ZenLink.bat (no Rust toolchain needed).
+$srcZip = Join-Path $release "Mirrow-v$Version-Manual.zip"
+git archive --format=zip --prefix="Mirrow-v$Version/" -o $srcZip HEAD
+# Ready-built Mirrow.exe next to Start ZenLink.bat (no Rust toolchain needed).
 # adb is not packed: ZenLink downloads Google's official copy on request
 # (ZenshiroDev\tooling\windows\tools\get-adb.ps1 by hand). The website, agent notes and the scrcpy
 # server (built into ZenLink.exe) are export-ignore in .gitattributes.
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open($srcZip, "Update")
 try {
-    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $app "ZenLink.exe"), "ZenLink-v$Version/ZenLink.exe")
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $app "ZenLink.exe"), "Mirrow-v$Version/Mirrow.exe")
 } finally { $zip.Dispose() }
 
 Get-ChildItem $release | ForEach-Object {

@@ -1,6 +1,14 @@
 # Changelog
 
-Full notes for each version are on the [Releases](https://github.com/zenvyzenshiro/zenlink/releases) page.
+Full notes for each version are on the [Releases](https://github.com/phanhuynh2606/mirrow/releases) page.
+
+## 2.5.18
+
+### Added
+- **Mirrow branding & Phone-only look**: phone-first mirroring mode (`Phone only while mirroring`, on by default) hides the window frame while mirroring and reveals floating header/dock bars on edge hover.
+- **Tabbed settings**: split Settings into 5 clean tabs (*Appearance*, *Picture & sound*, *Control*, *Connection*, *More*) with OBS steps tucked behind `(i)`.
+- **Built-in Vietnamese (`Tiếng Việt`)**: full Vietnamese UI translation built in alongside English, Bahasa Indonesia, Simplified Chinese, and Japanese.
+- **GitHub Pages & Mirrow release packaging**: renamed release outputs to `Mirrow-v<ver>-*`, updated bilingual `README.md` / `README.vi.md`, and added automated GitHub Pages deployment for `docs/`.
 
 ## 2.5.17
 
