@@ -2434,6 +2434,10 @@ msgid "The device isn't on Wi-Fi yet. Press Set up Wi-Fi in Settings with the ca
 msgstr "Thiết bị chưa ở trên Wi-Fi. Bấm Thiết lập Wi-Fi trong Cài đặt khi đang cắm cáp, giữ cả hai trên cùng một mạng, hoặc chuyển sang Có dây."
 
 #. added by hand
+msgid "The iPhone/iPad no longer accepts this PC's Wi-Fi pairing. Plug in the USB cable once to pair it again."
+msgstr "iPhone/iPad không còn chấp nhận ghép nối Wi-Fi với PC này. Hãy cắm cáp USB một lần để ghép nối lại."
+
+#. added by hand
 msgid "Internal storage"
 msgstr "Bộ nhớ trong"
 

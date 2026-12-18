@@ -673,6 +673,21 @@ impl Engine {
         }
     }
 
+    /// The device rejected its stored Wi-Fi pairing: forget that record and its Wi-Fi
+    /// entry, so the next cable connection pairs it again (`auto_wifi` only sets Wi-Fi up
+    /// for a device without a record).
+    fn forget_wifi(&self, udid: &str) {
+        log::warn!("apple: {udid} rejected its Wi-Fi pairing; it pairs again over USB");
+        if let Some(dir) = wifi::record_dir() {
+            let _ = std::fs::remove_file(dir.join(format!("remote_{udid}.plist")));
+        }
+        self.devices
+            .lock()
+            .unwrap()
+            .retain(|d| !(d.udid == udid && d.addr.is_some()));
+        self.wifi_tried.lock().unwrap().remove(udid);
+    }
+
     async fn refresh_wifi(self: &Arc<Self>) {
         let Some(dir) = wifi::record_dir() else {
             return;
@@ -950,7 +965,11 @@ impl Engine {
                         .into_iter()
                         .find(|r| r.udid == dev.udid)
                         .ok_or("the Wi-Fi pairing record is gone: connect the cable once")?;
-                    link::Link::wifi(addr, &r).await
+                    link::Link::wifi(addr, &r).await.inspect_err(|e| {
+                        if e.as_str() == wifi::STALE_RECORD {
+                            self.forget_wifi(&dev.udid);
+                        }
+                    })
                 }
                 None => link::Link::usb(&dev.udid).await,
             }

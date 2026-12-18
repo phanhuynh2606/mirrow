@@ -2434,6 +2434,10 @@ msgid "The device isn't on Wi-Fi yet. Press Set up Wi-Fi in Settings with the ca
 msgstr "Perangkat belum tersambung Wi-Fi. Tekan Atur Wi-Fi saat kabel tersambung, pastikan di jaringan yang sama, atau pilih Kabel."
 
 #. added by hand
+msgid "The iPhone/iPad no longer accepts this PC's Wi-Fi pairing. Plug in the USB cable once to pair it again."
+msgstr "iPhone/iPad tidak lagi menerima pairing Wi-Fi PC ini. Colok kabel USB sekali untuk pairing ulang."
+
+#. added by hand
 msgid "Internal storage"
 msgstr "Penyimpanan internal"
 

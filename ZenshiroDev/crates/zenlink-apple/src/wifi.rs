@@ -130,6 +130,11 @@ pub struct Tunnel {
     pub control: RemotePairingClient<RpPairingSocket<TcpStream>>,
 }
 
+/// `connect`'s error when the device rejects the stored pairing (it no longer knows this
+/// PC's key or identifier): the record is stale, the device has to be paired over USB again.
+pub const STALE_RECORD: &str =
+    "The iPhone/iPad no longer accepts this PC's Wi-Fi pairing. Plug in the USB cable once to pair it again.";
+
 /// Pair-verify with the stored record (never a new pairing: that would ask on the device),
 /// then the TLS-PSK tunnel.
 pub async fn connect(addr: SocketAddr, record: &Record) -> Result<Tunnel, String> {
@@ -143,10 +148,16 @@ pub async fn connect(addr: SocketAddr, record: &Record) -> Result<Tunnel, String
         .attempt_pair_verify()
         .await
         .map_err(|e| format!("pair-verify start: {e:?}"))?;
-    control
-        .validate_pairing(&mut file)
-        .await
-        .map_err(|e| format!("pair-verify (pair over USB again?): {e:?}"))?;
+    match control.validate_pairing(&mut file).await {
+        Ok(()) => {}
+        Err(idevice::IdeviceError::RemotePairing(
+            idevice::remote_pairing::errors::RemotePairingError::PairVerifyFailed,
+        )) => {
+            log::warn!("wifi: pair-verify failed: the device rejected the pairing record");
+            return Err(STALE_RECORD.into());
+        }
+        Err(e) => return Err(format!("pair-verify: {e:?}")),
+    }
     let port = control
         .create_tcp_listener()
         .await

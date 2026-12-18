@@ -2364,3 +2364,7 @@ msgstr "尚未收到来自 iPhone/iPad 的画面。请解锁设备并点击“�
 #: apps/desktop/src/main.rs:5155
 msgid "sound"
 msgstr "声音"
+
+#. added by hand
+msgid "The iPhone/iPad no longer accepts this PC's Wi-Fi pairing. Plug in the USB cable once to pair it again."
+msgstr "iPhone/iPad 不再接受这台 PC 的 Wi-Fi 配对。请插入一次 USB 数据线重新配对。"

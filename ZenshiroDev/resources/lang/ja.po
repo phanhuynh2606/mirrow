@@ -2364,3 +2364,7 @@ msgstr "iPhone/iPad からまだ映像が来ていません。デバイスのロ
 #: apps/desktop/src/main.rs:5155
 msgid "sound"
 msgstr "サウンド"
+
+#. added by hand
+msgid "The iPhone/iPad no longer accepts this PC's Wi-Fi pairing. Plug in the USB cable once to pair it again."
+msgstr "iPhone/iPad がこの PC の Wi-Fi ペアリングを受け入れなくなりました。USB ケーブルを一度接続して再ペアリングしてください。"

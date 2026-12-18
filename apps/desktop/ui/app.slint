@@ -731,62 +731,67 @@ component Placeholder inherits Rectangle {
     }
 
     // Connect card (1-2-3-4) while connecting, with the error if it fails.
-    if card: Rectangle {
+    // The card is a cell of this layout, which gives it its height measured at
+    // the card's real width. `height: cardL.preferred-height` measured the
+    // steps and the error text unwrapped (one line each), so a wrapped line
+    // made the card too short and its last rows spilled over the bottom.
+    VerticalLayout {
         width: min(parent.width - 32px, 440px);
-        height: cardL.preferred-height;
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        border-radius: 18px;
-        background: Theme.dark ? #161618f2 : #fbfbfdf2;
-        border-width: 1px;
-        border-color: Theme.line;
-        drop-shadow-blur: 24px;
-        drop-shadow-color: #00000040;
-        cardL := VerticalLayout {
-            padding: 20px;
-            spacing: 6px;
-            HorizontalLayout {
-                Text {
-                    text: flow-failed ? I18n.t("Couldn't connect")
-                        : flow-step >= 4 ? I18n.t("Connected")
-                        : device != "" ? I18n.f("Connecting to {device}", device)
-                        : I18n.t("Connecting");
-                    font-size: Theme.fs-hero;
-                    font-weight: 700;
-                    color: Theme.text;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                Text { text: round(pct * 100) + "%"; font-size: Theme.fs-caption; color: Theme.text-3; vertical-alignment: center; font-family: "Cascadia Mono"; }
-            }
-            Rectangle {
-                height: 4px;
-                border-radius: 2px;
-                background: Theme.dark ? #ffffff1a : #0000001a;
-                Rectangle {
-                    x: 0px;
-                    width: parent.width * pct;
-                    border-radius: 2px;
-                    background: flow-failed ? #ff6961 : Theme.text;
-                }
-            }
-            Rectangle { height: 6px; }
-            for t[i] in texts: FlowStep {
-                title: t[0];
-                sub: t[1];
-                state: root.st(i);
-                last: i == 3;
-            }
-            if flow-failed: VerticalLayout {
-                spacing: 12px;
-                padding-top: 6px;
-                // Capped: a raw device error once spilled far below the card.
-                Text { text: message; font-size: Theme.fs-body; color: #ff8a80; wrap: word-wrap; overflow: elide; max-height: 96px; }
+        alignment: center;
+        if card: Rectangle {
+            border-radius: 18px;
+            background: Theme.dark ? #161618f2 : #fbfbfdf2;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000040;
+            cardL := VerticalLayout {
+                padding: 20px;
+                spacing: 6px;
                 HorizontalLayout {
-                    alignment: end;
-                    spacing: 8px;
-                    GlassButton { label: I18n.t("Close"); clicked => { root.dismiss(); } }
-                    GlassButton { primary: true; icon: "\u{E72C}"; label: I18n.t("Try again"); clicked => { root.start(); } }
+                    Text {
+                        text: flow-failed ? I18n.t("Couldn't connect")
+                            : flow-step >= 4 ? I18n.t("Connected")
+                            : device != "" ? I18n.f("Connecting to {device}", device)
+                            : I18n.t("Connecting");
+                        font-size: Theme.fs-hero;
+                        font-weight: 700;
+                        color: Theme.text;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Text { text: round(pct * 100) + "%"; font-size: Theme.fs-caption; color: Theme.text-3; vertical-alignment: center; font-family: "Cascadia Mono"; }
+                }
+                Rectangle {
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.dark ? #ffffff1a : #0000001a;
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * pct;
+                        border-radius: 2px;
+                        background: flow-failed ? #ff6961 : Theme.text;
+                    }
+                }
+                Rectangle { height: 6px; }
+                for t[i] in texts: FlowStep {
+                    title: t[0];
+                    sub: t[1];
+                    state: root.st(i);
+                    last: i == 3;
+                }
+                if flow-failed: VerticalLayout {
+                    spacing: 12px;
+                    padding-top: 6px;
+                    // Capped: a raw device error once spilled far below the card.
+                    Text { text: message; font-size: Theme.fs-body; color: #ff8a80; wrap: word-wrap; overflow: elide; max-height: 96px; }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        GlassButton { label: I18n.t("Close"); clicked => { root.dismiss(); } }
+                        GlassButton { primary: true; icon: "\u{E72C}"; label: I18n.t("Try again"); clicked => { root.start(); } }
+                    }
                 }
             }
         }
@@ -2000,20 +2005,31 @@ component AddDevice inherits Rectangle {
     callback wifi-qr();
     callback wifi-qr-cancel();
     callback close();
+    // Where the content ends: `end` is the layout's empty last cell, one spacing after
+    // the last step. The card takes its height from the layout's own solve, which measures
+    // repeated steps at the real width; `col.preferred-height` measured them unwrapped, so
+    // a wrapped step made the card end short.
+    property <length> content-h: end.y - 12px + 18px;
     TouchArea { }
     Glass {
         // Solid enough to read over any background (the plain glass looked washed out).
         strong: true;
         background: Theme.dark ? #1c1c1ef2 : #f6f6f9f2;
         width: min(parent.width - 32px, 480px);
-        height: min(parent.height - 32px, col.preferred-height + 2px);
+        height: min(parent.height - 32px, content-h + 2px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 20px;
         sv := ScrollView {
+            content-height: content-h;
             col := VerticalLayout {
                 // A known width lets wrapped text report its real height (else the card ends short).
                 width: sv.visible-width;
+                // Any height the content never has to fit in: the solve only says where `end` is
+                // (from the top, so `y` is given too: an element with a height centres itself).
+                height: root.height;
+                y: 0px;
+                alignment: start;
                 padding: 18px;
                 spacing: 12px;
                 HorizontalLayout {
@@ -2142,6 +2158,8 @@ component AddDevice inherits Rectangle {
                         last: true;
                     }
                 }
+                // Last cell: where the content ends (see `content-h`).
+                end := Rectangle { height: 0px; }
             }
         }
     }
