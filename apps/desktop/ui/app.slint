@@ -2549,7 +2549,7 @@ component SettingsPanel inherits Glass {
                     icon: "\u{E895}";
                     tint-a: #34d399;
                     tint-b: #059669;
-                    info: AppInfo.store ? I18n.t("This copy was installed from the Microsoft Store, so the Microsoft Store downloads and installs updates. Your settings stay.") : I18n.t("Mirrow downloads only after you press Update, straight from the official GitHub release, and checks the file's SHA-256 before running it. Your settings stay. Beta and Stable are separate apps: switching channel installs the other edition next to this one.");
+                    info: AppInfo.store ? I18n.t("This copy was installed from the Microsoft Store, so the Microsoft Store downloads and installs updates. Your settings stay.") : I18n.t("When Check at start is on, Mirrow automatically downloads and installs same-channel updates from the official GitHub release (verified by SHA-256) when not mirroring. Your settings stay. Beta and Stable are separate apps: switching channel installs the other edition next to this one.");
                     Text { text: "Mirrow v" + AppInfo.version; font-size: Theme.fs-body; font-weight: 700; color: Theme.text; }
                     if AppInfo.store: Text {
                         text: I18n.t("Microsoft Store edition: updates are installed by the Microsoft Store.");

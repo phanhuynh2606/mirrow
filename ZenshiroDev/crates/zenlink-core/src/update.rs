@@ -9,12 +9,12 @@ use std::cmp::Ordering;
 
 use serde_json::Value;
 
-pub const REPO: &str = "zenvyzenshiro/zenlink";
+pub const REPO: &str = "phanhuynh2606/mirrow";
 pub const RELEASES_URL: &str =
-    "https://api.github.com/repos/zenvyzenshiro/zenlink/releases?per_page=30";
-pub const RELEASES_PAGE: &str = "https://github.com/zenvyzenshiro/zenlink/releases";
+    "https://api.github.com/repos/phanhuynh2606/mirrow/releases?per_page=30";
+pub const RELEASES_PAGE: &str = "https://github.com/phanhuynh2606/mirrow/releases";
 /// Assets are accepted only from here.
-pub const DOWNLOAD_PREFIX: &str = "https://github.com/zenvyzenshiro/zenlink/releases/download/";
+pub const DOWNLOAD_PREFIX: &str = "https://github.com/phanhuynh2606/mirrow/releases/download/";
 
 /// A version like `2.5.1`, `v2.5.1-beta.1` (semver order: a pre-release is
 /// older than its release; numeric parts compare as numbers).
@@ -231,7 +231,7 @@ pub fn release(v: &Value) -> Option<Release> {
         page: v
             .get("html_url")
             .and_then(Value::as_str)
-            .filter(|u| u.starts_with("https://github.com/zenvyzenshiro/zenlink/"))
+            .filter(|u| u.starts_with("https://github.com/phanhuynh2606/mirrow/"))
             .unwrap_or(RELEASES_PAGE)
             .to_string(),
         setup: find("-Setup.exe"),
@@ -322,7 +322,7 @@ mod tests {
     }
 
     fn asset_json(tag: &str, kind: &str) -> Value {
-        let name = format!("ZenLink-{tag}-{kind}.exe");
+        let name = format!("Mirrow-{tag}-{kind}.exe");
         json!({
             "name": name,
             "size": 40_000_000,
@@ -356,9 +356,9 @@ mod tests {
             Offer::Update(r) => {
                 assert_eq!(r.version, v("2.5.1-beta.2"));
                 let s = r.setup.unwrap();
-                assert_eq!(s.name, "ZenLink-v2.5.1-beta.2-Setup.exe");
+                assert_eq!(s.name, "Mirrow-v2.5.1-beta.2-Setup.exe");
                 assert_eq!(s.sha256, "ab".repeat(32));
-                assert_eq!(r.setup_direct.unwrap().name, "ZenLink-v2.5.1-beta.2-Setup-Direct.exe");
+                assert_eq!(r.setup_direct.unwrap().name, "Mirrow-v2.5.1-beta.2-Setup-Direct.exe");
                 assert!(r.portable.is_some());
             }
             o => panic!("{o:?}"),
@@ -394,14 +394,14 @@ mod tests {
     fn assets_from_elsewhere_or_without_digest_are_dropped() {
         let mut r = rel("v2.6.0", false);
         r["assets"][0]["browser_download_url"] =
-            json!("https://evil.example/ZenLink-v2.6.0-Setup.exe");
+            json!("https://evil.example/Mirrow-v2.6.0-Setup.exe");
         r["assets"][1]["digest"] = Value::Null;
         let got = release(&r).unwrap();
         assert!(got.setup.is_none());
         assert!(got.portable.is_none());
         let mut r = rel("v2.6.0", false);
         r["assets"][0]["browser_download_url"] = json!(format!(
-            "{DOWNLOAD_PREFIX}v2.6.0/../x/ZenLink-v2.6.0-Setup.exe"
+            "{DOWNLOAD_PREFIX}v2.6.0/../x/Mirrow-v2.6.0-Setup.exe"
         ));
         assert!(release(&r).unwrap().setup.is_none());
         let mut r = rel("v2.6.0", false);

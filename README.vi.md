@@ -36,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> **Mirrow** (`phanhuynh2606/mirrow`) là bản dựng tùy biến dựa trên [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) của **Zenvy Zenshiro** (GPL-3.0), với giao diện tối giản tập trung vào màn hình điện thoại và tích hợp sẵn tiếng Việt. Tên file thực thi nội bộ khi cài vào máy và các script (`ZenLink.exe` trong Program Files, `Start ZenLink.bat`, `%LOCALAPPDATA%\ZenLink-Next`, v.v.) vẫn giữ để tương thích với upstream.
+> **Mirrow** (`phanhuynh2606/mirrow`) là bản dựng tùy biến dựa trên [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) của **Zenvy Zenshiro** (GPL-3.0), với giao diện tối giản tập trung vào màn hình điện thoại và tích hợp sẵn tiếng Việt. Thư mục dữ liệu nội bộ và tên script dev (`%LOCALAPPDATA%\ZenLink-Next`, `Start ZenLink.bat`, v.v.) vẫn giữ để tương thích với upstream.
 
 > ### 🛡️ Môi trường đã kiểm thử thực tế
 > - 📱 **Thiết bị**: **iPad (thế hệ 11)**, máy thật chạy **iOS 27.0.1**
@@ -66,11 +66,11 @@
 | Tính năng | Mô tả |
 | :--- | :--- |
 | **🤖 Hỗ trợ Android (v2.5+)** | Android 5.0+ qua USB hoặc Wi-Fi (1 chạm từ kết nối USB, hoặc ghép nối Android 11+ bằng mã QR / mã 6 số). Truyền hình ảnh, âm thanh (Android 11+), điều khiển chuột/bàn phím, clipboard, tự chọn H.264/H.265 thông minh. Dùng `adb` chính thức của Google (tự tải lần đầu ~8 MB) và scrcpy server chính thức. |
-| **🪶 Một file duy nhất, gọn nhẹ** | Mọi thứ chạy trong một file Rust duy nhất (`Mirrow.exe` / bản cài là `ZenLink.exe`): Apple Driver, Mirrow Studio, AirPlay, Android và quản lý driver. Không cần Python. Bản cài đặt chỉ ~9.3 MB. |
+| **🪶 Một file duy nhất, gọn nhẹ** | Mọi thứ chạy trong một file Rust duy nhất (`Mirrow.exe`): Apple Driver, Mirrow Studio, AirPlay, Android và quản lý driver. Không cần Python. Bản cài đặt chỉ ~9.3 MB. |
 | **📱 Danh sách thiết bị trực quan** | Liệt kê tất cả iPhone / iPad và Android đang cắm USB hoặc dùng gần đây (kèm phiên bản iOS, trạng thái). Chọn máy rồi bấm **Bắt đầu**. |
 | **🧩 Trình mở app Android** | Nút **Ứng dụng** trên thanh điều khiển: tìm kiếm và mở ứng dụng trên màn hình điện thoại hoặc tách thành cửa sổ riêng (Android 10+). |
 | **📂 Kéo thả file vào cửa sổ** | Android: file `.apk` tự động cài đặt, các file khác chép vào thư mục Download. iPhone / iPad (Apple Driver): gửi vào app có File Sharing (VLC, Documents…). |
-| **⬆️ Cập nhật ngay trong app** | Mục Cài đặt › Cập nhật kiểm tra bản mới trên GitHub (Stable hoặc Beta), kiểm tra SHA-256 và cập nhật giữ nguyên thiết lập. |
+| **⬆️ Cập nhật tự động trong app** | Mục Cài đặt › Cập nhật tự động kiểm tra, tải và cài bản mới cùng kênh từ GitHub khi không đang chiếu màn hình (kiểm tra SHA-256), giữ nguyên toàn bộ thiết lập. |
 | **🔌 Hai chế độ kết nối Apple** | **Apple Driver** (dùng driver Apple, điều khiển toàn phần) hoặc **Mirrow Studio** (chuyên livestream, tương tự TikTok LIVE Studio). Cả hai đều chạy qua **USB** hoặc **Wi-Fi**. |
 | **📡 Mirrow Studio qua Wi-Fi (AirPlay)** | Mirrow hoạt động như bộ nhận AirPlay: trên iPhone/iPad mở **Trung tâm điều khiển → Phản chiếu màn hình → MirrowStudio**. Không cần driver, không cần cáp, giữ nguyên chất lượng gốc (HEVC / H.264). |
 | **🎥 Mirrow Studio qua cáp USB** | Thu hình QuickTime qua USB bằng H.264 ở độ phân giải gốc với bitrate cao (12–30 Mbps, tới ~56 fps). Chỉ truyền hình và tiếng. |

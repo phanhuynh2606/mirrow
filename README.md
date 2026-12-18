@@ -36,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> **Mirrow** (`phanhuynh2606/mirrow`) is a customized build based on [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) by **Zenvy Zenshiro** (GPL-3.0), with a phone-first mirroring UI and built-in Vietnamese support. Internal installed binary and script names (`ZenLink.exe` in Program Files, `Start ZenLink.bat`, `%LOCALAPPDATA%\ZenLink-Next`, etc.) are kept compatible with upstream.
+> **Mirrow** (`phanhuynh2606/mirrow`) is a customized build based on [**ZenLink**](https://github.com/zenvyzenshiro/zenlink) by **Zenvy Zenshiro** (GPL-3.0), with a phone-first mirroring UI and built-in Vietnamese support. Internal data directory and dev script names (`%LOCALAPPDATA%\ZenLink-Next`, `Start ZenLink.bat`, etc.) are kept compatible with upstream.
 
 > ### 🛡️ Tested & Verified Environment
 > - 📱 **Device**: **iPad (11th generation)**, physical device running **iOS 27.0.1**
@@ -66,11 +66,11 @@
 | Feature | Description |
 | :--- | :--- |
 | **🤖 Android (v2.5+)** | Android 5.0+ over USB, or Wi-Fi (one click from a USB connection, or Android 11+ wireless debugging: scan a QR code shown by Mirrow, or enter a pairing code). Picture, sound (Android 11+), mouse/keyboard control, clipboard, real device names, per-device settings, video profiles and Smart Encoder Detection (H.264 by default; H.265 only when both phone and Windows decode it, with automatic fallback). Uses Google's official `adb` (downloaded on first use, ~8 MB) and the official scrcpy server (bundled). |
-| **🪶 One program, small download (v2.5.12+)** | Everything runs inside one native Rust binary (`Mirrow.exe` / installed as `ZenLink.exe`): Apple Driver, Mirrow Studio, AirPlay, Android and driver settings. No Python helper. Setup is ~9.3 MB. |
+| **🪶 One program, small download (v2.5.12+)** | Everything runs inside one native Rust binary (`Mirrow.exe`): Apple Driver, Mirrow Studio, AirPlay, Android and driver settings. No Python helper. Setup is ~9.3 MB. |
 | **📱 Device picker** | Lists every connected iPhone / iPad (USB or Wi-Fi, iOS version, status) and previously used devices; Android phones work the same way. Pick a device, then press Start. |
 | **🧩 Android apps launcher** | **Apps** in the dock: a searchable grid of the phone's apps. Open one on the phone's screen or, on Android 10+, in its own window. |
 | **📂 Drop files on the window** | Android: an `.apk` is installed, other files go to Downloads. iPhone / iPad (Apple Driver): files land in an app with File Sharing (VLC, Documents…). |
-| **⬆️ In-app updates** | Settings › Updates checks GitHub (Stable or Beta), verifies SHA-256 and updates in place, keeping your settings. |
+| **⬆️ In-app updates** | Settings › Updates automatically checks, downloads and installs same-channel updates from GitHub when not mirroring (verified by SHA-256), keeping your settings. |
 | **🔌 Two Apple connection modes** | Choose before connecting: **Apple Driver** (Apple's own driver, full control) or **Mirrow Studio** (for live streaming, like TikTok LIVE Studio). Each works **wired (USB)** or over **Wi-Fi**. "Remember my choice" skips the prompt next time. |
 | **📡 Mirrow Studio over Wi-Fi (AirPlay)** | Mirrow acts as an AirPlay receiver: on the iPhone/iPad open **Control Center → Screen Mirroring → MirrowStudio**. No driver, no cable. The device's stream is passed through untouched (HEVC or H.264, up to native resolution). |
 | **🎥 Mirrow Studio over the cable** | QuickTime capture over USB in H.264 at the device's full native resolution and high bitrate (measured 2360×1640 on iPad 11th gen, 12–30 Mbps, up to ~56 fps). Picture and sound only. |

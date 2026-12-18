@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Builds the ZenLink release files into out\release\ (work folders: out\build, out\dist):
+  Builds the Mirrow release files into out\release\ (work folders: out\build, out\dist):
 
     Mirrow-v<ver>-Portable.exe            one Mirrow.exe, nothing to install
     Mirrow-v<ver>-Setup.exe               installer (Inno Setup 6)
     Mirrow-v<ver>-Setup-Direct.exe        the portable exe that installs itself (R61), if SAC blocks Setup
     Mirrow-v<ver>-Manual.zip              manual install: Mirrow.exe + source + Start ZenLink.bat
 
-  ZenLink is one Rust program (apps\desktop, ZenshiroDev\crates\); the Python backend was
+  Mirrow is one Rust program (apps\desktop, ZenshiroDev\crates\); the Python backend was
   removed in v2.5.12. Needs cargo (rustup).
 
 .EXAMPLE
@@ -31,7 +31,7 @@ if (-not $Version) {
 # Numeric part only ("2.5.0-beta.1" -> "2.5.0"): Windows version fields are n.n.n.n.
 $VersionNum = ($Version -split "-")[0]
 
-# Android: no package carries adb. ZenLink downloads Google's official
+# Android: no package carries adb. Mirrow downloads Google's official
 # platform-tools zip on request (apps\desktop\src\android.rs ADB_ZIP_*), and
 # Start ZenLink.bat names the same pin for ZenshiroDev\tooling\windows\tools\get-adb.ps1.
 # Both pins must name the same zip.
@@ -49,7 +49,7 @@ $release = Join-Path $out "release"
 $build = Join-Path $out "build"
 $dist = Join-Path $out "dist"
 Remove-Item -Recurse -Force $release, $build, $dist -ErrorAction SilentlyContinue
-$app = Join-Path $dist "ZenLink"
+$app = Join-Path $dist "Mirrow"
 New-Item -ItemType Directory -Force $release, $build, $app | Out-Null
 
 # Code signing (GitHub issue #2: Smart App Control blocks unsigned native
@@ -74,19 +74,19 @@ function Invoke-Sign([string[]]$files) {
 }
 if (-not $env:ZENLINK_SIGN_ARGS) { Write-Warning "ZENLINK_SIGN_ARGS not set: release files are NOT code-signed (Smart App Control may block them)." }
 
-Write-Host "[1/3] Building ZenLink.exe..." -ForegroundColor Magenta
+Write-Host "[1/3] Building Mirrow.exe..." -ForegroundColor Magenta
 foreach ($f in "LICENSE", "README.md", "Start ZenLink.bat") {
     Copy-Item $f $app
 }
 # Uninstall-ZenLink.bat is in the root; run.bat and Create-Desktop-Shortcut.bat
 # live in ZenshiroDev\tooling\windows\scripts. A packaged copy keeps all three
-# next to ZenLink.exe (each script finds its root either way).
+# next to Mirrow.exe (each script finds its root either way).
 Copy-Item "Uninstall-ZenLink.bat" $app
 foreach ($f in "run.bat", "Create-Desktop-Shortcut.bat") {
     Copy-Item (Join-Path "ZenshiroDev\tooling\windows\scripts" $f) $app
 }
-# Android: the scrcpy server is built into ZenLink.exe, its licence ships
-# beside it. adb is downloaded by ZenLink on request (not packaged).
+# Android: the scrcpy server is built into Mirrow.exe, its licence ships
+# beside it. adb is downloaded by Mirrow on request (not packaged).
 $scrcpyDest = Join-Path $app "third_party\scrcpy"
 New-Item -ItemType Directory -Force $scrcpyDest | Out-Null
 Copy-Item "ZenshiroDev\resources\third_party\scrcpy\LICENSE" $scrcpyDest
@@ -98,29 +98,30 @@ $cargoProfile = if ($Fast) { "fast" } else { "release" }
 $remap = "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=$env:USERPROFILE=~']"
 & cargo build --profile $cargoProfile --manifest-path Cargo.toml -p zenlink-app --config $remap
 if ($LASTEXITCODE) { throw "cargo failed" }
-# CARGO_TARGET_DIR lets the release build while a dev ZenLink.exe from
+# CARGO_TARGET_DIR lets the release build while a dev Mirrow.exe from
 # target\ is open (Windows locks a running exe).
 $rustTarget = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $root "target" }
-# Cargo builds Mirrow.exe (rebrand); installed copies keep the ZenLink.exe name that
-# install.rs, ZenLink.iss and the scripts expect.
+# Mirrow.exe is the name the installer and the scripts install; ZenLink.exe
+# is the legacy name an upgrade removes.
 $rustExe = Join-Path $rustTarget "$cargoProfile\Mirrow.exe"
-Copy-Item $rustExe (Join-Path $app "ZenLink.exe")
+Copy-Item $rustExe (Join-Path $app "Mirrow.exe")
 # Sound (AAC) and the AirPlay session key, beside the exe (Portable.exe packs them in).
 Copy-Item "$root\ZenshiroDev\resources\windows\native\zlaac\zlaac.dll" $app
 Copy-Item "$root\ZenshiroDev\resources\windows\native\playfair\playfair.dll" $app
 # Driver changes (Settings > Connection & Drivers): tools\usb_filter.ps1 next to drivers\.
 Copy-Item -Recurse "$root\ZenshiroDev\tooling\windows\tools" (Join-Path $app "tools")
 Copy-Item -Recurse "$root\ZenshiroDev\resources\windows\drivers" (Join-Path $app "drivers")
-# Language files: Indonesian, the template and how to add a language. ZenLink reads
-# any <code>.po here (src/i18n.rs); Indonesian is also built into ZenLink.exe.
+# Language files: the built-in catalogs (Indonesian, Vietnamese, Japanese,
+# Simplified Chinese), the template and how to add a language. Mirrow reads
+# any <code>.po here (src/i18n.rs); the built-in ones are also in Mirrow.exe.
 $langDest = Join-Path $app "lang"
 New-Item -ItemType Directory -Force $langDest | Out-Null
-foreach ($f in @("id.po", "zenlink.pot", "README.md")) {
+foreach ($f in @("id.po", "vi.po", "ja.po", "zh_CN.po", "zenlink.pot", "README.md")) {
     Copy-Item "$root\ZenshiroDev\resources\lang\$f" $langDest
 }
 Invoke-Sign @(Get-ChildItem $app -Recurse -Include *.exe, *.dll | ForEach-Object FullName)
 
-Write-Host "[2/3] Building the portable single-file ZenLink.exe..." -ForegroundColor Magenta
+Write-Host "[2/3] Building the portable single-file Mirrow.exe..." -ForegroundColor Magenta
 # Same app with the DLLs and the driver kit packed in; settings in %LOCALAPPDATA%\ZenLink-Next.
 # Kept outside out\build (emptied each run), so only the changed crates rebuild.
 $portableTarget = Join-Path $rustTarget "portable"
@@ -153,13 +154,13 @@ if (git status --porcelain) { Write-Warning "Uncommitted changes: Manual.zip hol
 $srcZip = Join-Path $release "Mirrow-v$Version-Manual.zip"
 git archive --format=zip --prefix="Mirrow-v$Version/" -o $srcZip HEAD
 # Ready-built Mirrow.exe next to Start ZenLink.bat (no Rust toolchain needed).
-# adb is not packed: ZenLink downloads Google's official copy on request
+# adb is not packed: Mirrow downloads Google's official copy on request
 # (ZenshiroDev\tooling\windows\tools\get-adb.ps1 by hand). The website, agent notes and the scrcpy
-# server (built into ZenLink.exe) are export-ignore in .gitattributes.
+# server (built into Mirrow.exe) are export-ignore in .gitattributes.
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open($srcZip, "Update")
 try {
-    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $app "ZenLink.exe"), "Mirrow-v$Version/Mirrow.exe")
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $app "Mirrow.exe"), "Mirrow-v$Version/Mirrow.exe")
 } finally { $zip.Dispose() }
 
 Get-ChildItem $release | ForEach-Object {

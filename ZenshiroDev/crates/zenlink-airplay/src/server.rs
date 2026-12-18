@@ -87,7 +87,7 @@ impl Server {
             .await
             .map_err(|e| {
                 format!(
-                    "ZenLink couldn't open the AirPlay port ({e}). Close other AirPlay receivers \
+                    "Mirrow couldn't open the AirPlay port ({e}). Close other AirPlay receivers \
                  (TikTok LIVE Studio, UxPlay, LonelyScreen) and try again."
                 )
             })?;

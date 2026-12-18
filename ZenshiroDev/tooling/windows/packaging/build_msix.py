@@ -1,7 +1,7 @@
-"""Builds the Microsoft Store package out/release/ZenLink-v<ver>.msix.
+"""Builds the Microsoft Store package out/release/Mirrow-v<ver>.msix.
 
 Run after build_portable_release.ps1: it packs the installer layout
-(dist/ZenLink: ZenLink.exe, zlaac.dll, playfair.dll, tools, drivers, ...) with
+(dist/Mirrow: Mirrow.exe, zlaac.dll, playfair.dll, tools, drivers, ...) with
 ZenshiroDev/tooling/windows/packaging/msix/AppxManifest.xml and logos made from
 ZenshiroDev/resources/assets/logo.png.
 
@@ -26,7 +26,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[4]  # ZenshiroDev/tooling/windows/packaging -> repository root
 OUT = Path(os.environ.get("ZENLINK_OUT_DIR") or ROOT / "out")
-SOURCE = OUT / "dist" / "ZenLink"
+SOURCE = OUT / "dist" / "Mirrow"
 LAYOUT = OUT / "build" / "msix"
 MAKEAPPX = Path(r"C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\makeappx.exe")
 # Helper scripts for the source/portable folder; the package has its own
@@ -66,23 +66,23 @@ def logo(size: tuple[int, int], dest: Path) -> None:
 
 
 def main() -> None:
-    if not (SOURCE / "ZenLink.exe").exists():
+    if not (SOURCE / "Mirrow.exe").exists():
         sys.exit(f"{SOURCE} is not built: run build_portable_release.ps1 first")
     ver = version()
     if LAYOUT.exists():
         shutil.rmtree(LAYOUT)
     shutil.copytree(SOURCE, LAYOUT, ignore=lambda d, names: [n for n in names if Path(d) == SOURCE and n in SKIP])
-    # The current ZenLink.exe (it knows the Store edition: updater::is_store).
+    # The current Mirrow.exe (it knows the Store edition: updater::is_store).
     subprocess.run(["cargo", "build", "--release", "--manifest-path", str(ROOT / "Cargo.toml"), "-p", "zenlink-app"], check=True)
     target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
-    shutil.copy2(target / "release" / "ZenLink.exe", LAYOUT / "ZenLink.exe")
+    shutil.copy2(target / "release" / "Mirrow.exe", LAYOUT / "Mirrow.exe")
     manifest = (ROOT / "ZenshiroDev" / "tooling" / "windows" / "packaging" / "msix" / "AppxManifest.xml").read_text(encoding="utf-8")
     (LAYOUT / "AppxManifest.xml").write_text(manifest.replace("{VERSION}", ver), encoding="utf-8")
     assets = LAYOUT / "Assets"
     assets.mkdir(exist_ok=True)
     for name, size in LOGOS.items():
         logo(size, assets / name)
-    out = OUT / "release" / f"ZenLink-v{ver.rsplit('.', 1)[0]}.msix"
+    out = OUT / "release" / f"Mirrow-v{ver.rsplit('.', 1)[0]}.msix"
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(MAKEAPPX), "pack", "/o", "/h", "SHA256", "/d", str(LAYOUT), "/p", str(out)], check=True)
     print(f"{out} {out.stat().st_size / 1e6:.1f} MB (version {ver})")

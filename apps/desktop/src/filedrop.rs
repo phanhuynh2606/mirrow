@@ -314,7 +314,7 @@ mod ios {
         if ui.get_mode_active().as_str() != "apple" {
             show_toast(
                 ui,
-                i18n::tr("Sending files to an iPhone/iPad needs Apple Driver mode (ZenLink Studio cannot)."),
+                i18n::tr("Sending files to an iPhone/iPad needs Apple Driver mode (Mirrow Studio cannot)."),
             );
             return;
         }

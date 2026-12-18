@@ -18,7 +18,7 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>ZenLink</DisplayName>
+    <DisplayName>Mirrow</DisplayName>
     <PublisherDisplayName>Zenvy Zenshiro</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -33,9 +33,9 @@
   </Resources>
 
   <Applications>
-    <Application Id="ZenLink" Executable="ZenLink.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="ZenLink" Executable="Mirrow.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="ZenLink"
+        DisplayName="Mirrow"
         Description="iPhone, iPad and Android screen mirroring for Windows"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
@@ -45,7 +45,7 @@
       <Extensions>
         <!-- Off until the user turns it on in Windows Settings > Apps > Startup. -->
         <uap5:Extension Category="windows.startupTask">
-          <uap5:StartupTask TaskId="ZenLinkStartup" Enabled="false" DisplayName="ZenLink" />
+          <uap5:StartupTask TaskId="ZenLinkStartup" Enabled="false" DisplayName="Mirrow" />
         </uap5:Extension>
       </Extensions>
     </Application>
@@ -53,9 +53,9 @@
 
   <Extensions>
     <!-- Inbound rules, added by Windows when the package is installed (no
-         administrator prompt): AirPlay / ZenLink Studio over Wi-Fi. -->
+         administrator prompt): AirPlay / Mirrow Studio over Wi-Fi. -->
     <desktop2:Extension Category="windows.firewallRules">
-      <desktop2:FirewallRules Executable="ZenLink.exe">
+      <desktop2:FirewallRules Executable="Mirrow.exe">
         <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="all" />
         <desktop2:Rule Direction="in" IPProtocol="UDP" Profile="all" />
       </desktop2:FirewallRules>

@@ -99,7 +99,7 @@ fn init_log_named(name: &str) {
     if let Ok(mut f) = std::fs::File::create(path) {
         let _ = writeln!(
             f,
-            "ZenLink {} | started {} | {} | pid {}",
+            "Mirrow {} | started {} | {} | pid {}",
             env!("CARGO_PKG_VERSION"),
             local_time(),
             windows_version(),
@@ -602,7 +602,7 @@ fn apple_rows(ui: &AppWindow, st: &Value, current: &str) -> Vec<AppleDev> {
             "" | "trust" => i18n::tr("unlock + Trust"),
             "wifi" => i18n::tr("Wi-Fi not set up"),
             "mode" => i18n::tr("choose a mode"),
-            "restore" => i18n::tr("ZenLink Studio driver"),
+            "restore" => i18n::tr("Mirrow Studio driver"),
             "service" => i18n::tr("needs Apple Devices"),
             _ => i18n::tr("needs a driver"),
         };
@@ -734,7 +734,7 @@ fn on_state(ui: &AppWindow, st: &Value) {
         .or_else(|| str_of(st, &["connection", "active"]))
         .unwrap_or("");
     let link = match backend {
-        "usbdirect" => "ZenLink Studio".to_string(),
+        "usbdirect" => "Mirrow Studio".to_string(),
         "apple" | "hybrid" => format!("Apple · {}", if wifi { "Wi-Fi" } else { "USB" }),
         _ if wifi => "Wi-Fi".into(),
         _ if !device.is_empty() => "USB".into(),
@@ -765,7 +765,7 @@ fn on_state(ui: &AppWindow, st: &Value) {
     ui.set_message(message.into());
     let conn = match str_of(st, &["connection", "active"]) {
         Some("apple") => i18n::tr("Apple Driver (Standard)"),
-        Some("usbdirect") => "ZenLink Studio".into(),
+        Some("usbdirect") => "Mirrow Studio".into(),
         _ => i18n::tr("Not chosen yet"),
     };
     ui.set_connection(conn.into());
@@ -822,7 +822,7 @@ fn on_state(ui: &AppWindow, st: &Value) {
         let name = if p == "apple" {
             "Apple Driver"
         } else {
-            "ZenLink Studio"
+            "Mirrow Studio"
         };
         // A new mode only applies after the service restarts: offer it once,
         // not just the note in the connection line.
@@ -835,7 +835,7 @@ fn on_state(ui: &AppWindow, st: &Value) {
                 ui,
                 "restart",
                 i18n::tr("Restart to switch the mode"),
-                trf!("{name} is used after the ZenLink service restarts. Mirroring that is running stops.", name = name),
+                trf!("{name} is used after the Mirrow service restarts. Mirroring that is running stops.", name = name),
                 i18n::tr("Restart now"),
                 i18n::tr("Later"),
             );
@@ -978,7 +978,7 @@ fn on_state(ui: &AppWindow, st: &Value) {
             ui,
             "hevc",
             i18n::tr("H.265 (HEVC) decoder missing"),
-            i18n::tr("This iPhone/iPad sends its screen as H.265, and this Windows has no HEVC decoder, so the picture stays black. Install the free \"HEVC Video Extensions from Device Manufacturer\" from the Microsoft Store, then press Restart. Or use ZenLink Studio, which sends H.264."),
+            i18n::tr("This iPhone/iPad sends its screen as H.265, and this Windows has no HEVC decoder, so the picture stays black. Install the free \"HEVC Video Extensions from Device Manufacturer\" from the Microsoft Store, then press Restart. Or use Mirrow Studio, which sends H.264."),
             i18n::tr("Open Microsoft Store"),
             i18n::tr("Later"),
         );
@@ -1256,7 +1256,7 @@ fn drivers_summary(d: &Value) -> String {
             .unwrap_or("iPhone");
         let mode = match dev.get("mode").and_then(Value::as_str).unwrap_or("") {
             "apple" => "Apple Driver",
-            "replaced" => "ZenLink Studio (libusb0)",
+            "replaced" => "Mirrow Studio (libusb0)",
             "coexist" => &i18n::tr("mixed, needs repair"),
             _ => &i18n::tr("unknown"),
         };
@@ -1284,7 +1284,7 @@ fn check_media_foundation(ui: &AppWindow) {
         ui,
         "mfp",
         i18n::tr("The Media Feature Pack is missing"),
-        i18n::tr("This Windows (an N or KN edition) has no Windows video components, so ZenLink cannot show the picture. Add the free \"Media Feature Pack\" from Microsoft: Settings › Apps › Optional features › View features › Media Feature Pack. Then restart the PC."),
+        i18n::tr("This Windows (an N or KN edition) has no Windows video components, so Mirrow cannot show the picture. Add the free \"Media Feature Pack\" from Microsoft: Settings › Apps › Optional features › View features › Media Feature Pack. Then restart the PC."),
         i18n::tr("Open Optional features"),
         i18n::tr("Later"),
     );
@@ -1315,11 +1315,11 @@ fn confirm_driver(ui: &AppWindow, action: &str) {
     let (title, body) = match action {
         "restore" => (
             i18n::tr("Restore the Apple driver?"),
-            i18n::tr("Apple Driver mode can see the device again. ZenLink Studio stops until its driver is installed again. A backup is saved first. Windows will ask for administrator permission. Unplug and reconnect the cable afterwards."),
+            i18n::tr("Apple Driver mode can see the device again. Mirrow Studio stops until its driver is installed again. A backup is saved first. Windows will ask for administrator permission. Unplug and reconnect the cable afterwards."),
         ),
         "bind" => (
-            i18n::tr("Install the ZenLink Studio driver?"),
-            i18n::tr("Like TikTok LIVE Studio, ZenLink installs the libusb-win32 driver for this device. While it is installed, Apple mode and Apple apps can't see the device; press Restore Apple driver to switch back. If there is no driver package for this model yet, ZenLink builds one and signs it with a new certificate named \"ZenLink ZenLink Studio\", added to Windows' trusted certificates (its private key is deleted). A backup is saved first, and Apple's driver comes back automatically if the device doesn't start. Windows will ask for administrator permission. Unplug and reconnect the cable afterwards."),
+            i18n::tr("Install the Mirrow Studio driver?"),
+            i18n::tr("Like TikTok LIVE Studio, Mirrow installs the libusb-win32 driver for this device. While it is installed, Apple mode and Apple apps can't see the device; press Restore Apple driver to switch back. If there is no driver package for this model yet, Mirrow builds one and signs it with a new certificate named \"ZenLink USB Direct\", added to Windows' trusted certificates (its private key is deleted). A backup is saved first, and Apple's driver comes back automatically if the device doesn't start. Windows will ask for administrator permission. Unplug and reconnect the cable afterwards."),
         ),
         _ => (
             i18n::tr("Remove the libusb0 filter?"),
@@ -1388,7 +1388,7 @@ fn run_driver(ui: &AppWindow, api: &Api, action: String) {
             let Some(ui) = w.upgrade() else { return };
             if ok {
                 let target = if action == "bind" {
-                    "ZenLink Studio"
+                    "Mirrow Studio"
                 } else {
                     "Apple Driver"
                 };
@@ -1407,7 +1407,7 @@ fn run_driver(ui: &AppWindow, api: &Api, action: String) {
                     i18n::tr("Driver changed"),
                     format!("{msg}
 
-{}", trf!("The ZenLink service needs a restart to use {target} mode. Unplug the cable and plug it in again.", target = target)),
+{}", trf!("The Mirrow service needs a restart to use {target} mode. Unplug the cable and plug it in again.", target = target)),
                     i18n::tr("Restart now"),
                     i18n::tr("Later"),
                 );
@@ -3324,9 +3324,16 @@ fn update_clear(ui: &AppWindow) {
     ui.set_upd_progress(-1.0);
 }
 
+fn is_casting(ui: &AppWindow) -> bool {
+    matches!(
+        ui.get_phase().as_str(),
+        "connecting" | "activating" | "streaming"
+    )
+}
+
 /// Asks GitHub for the newest release on the chosen channel. `manual`: the
-/// user pressed the button (a startup check only shows a toast when there
-/// is something new).
+/// user pressed the button (a startup check automatically downloads and
+/// installs same-channel updates when not mirroring).
 fn update_check(ui: &AppWindow, manual: bool) {
     use zenlink_core::update::Offer;
     if ui.get_upd_busy() {
@@ -3364,11 +3371,18 @@ fn update_check(ui: &AppWindow, manual: bool) {
                     ui.set_upd_notes(zenlink_core::update::short_notes(&rel.notes, 360).into());
                     ui.set_upd_version(v.clone().into());
                     ui.set_upd_switch(switch);
-                    if !manual && !switch {
+                    let auto_ready = !manual
+                        && !switch
+                        && !is_casting(&ui)
+                        && updater::asset_for(updater::kind(), &rel).is_some();
+                    UPDATE_OFFER.with_borrow_mut(|o| *o = Some((rel, switch)));
+                    if auto_ready {
+                        show_toast(&ui, trf!("Updating to Mirrow v{v}…", v = v));
+                        update_install_impl(&ui, true);
+                    } else if !manual && !switch {
                         let t = trf!("Mirrow v{v} is available. Open Settings › Updates.", v = v);
                         show_toast(&ui, t);
                     }
-                    UPDATE_OFFER.with_borrow_mut(|o| *o = Some((rel, switch)));
                 }
                 Err(e) => {
                     log::warn!("update: check failed: {e}");
@@ -3385,7 +3399,7 @@ fn update_check(ui: &AppWindow, manual: bool) {
 
 /// Opens a page of this repository's releases in the default browser.
 fn open_release_page(url: &str) {
-    if url.starts_with("https://github.com/zenvyzenshiro/zenlink/") {
+    if url.starts_with("https://github.com/phanhuynh2606/mirrow/") {
         let _ = std::process::Command::new("explorer.exe").arg(url).spawn();
     }
 }
@@ -3393,6 +3407,10 @@ fn open_release_page(url: &str) {
 /// "Update to vX": download, verify, start, quit (an update of this
 /// edition) or keep running (the other edition installs next to it).
 fn update_install(ui: &AppWindow) {
+    update_install_impl(ui, false);
+}
+
+fn update_install_impl(ui: &AppWindow, auto: bool) {
     let Some((rel, switch)) = UPDATE_OFFER.with_borrow(|o| o.clone()) else {
         return;
     };
@@ -3401,9 +3419,11 @@ fn update_install(ui: &AppWindow) {
     }
     let kind = updater::kind();
     let Some(asset) = updater::asset_for(kind, &rel).cloned() else {
-        // A source checkout (or a release without a verified file):
-        // the page, where the user downloads it.
-        open_release_page(&rel.page);
+        if !auto {
+            // A source checkout (or a release without a verified file):
+            // the page, where the user downloads it.
+            open_release_page(&rel.page);
+        }
         return;
     };
     let dest = match updater::download_path(kind, &asset) {
@@ -3432,25 +3452,38 @@ fn update_install(ui: &AppWindow) {
                 }
             });
         };
-        let r = updater::download(&asset, &dest, &progress).and_then(|_| {
-            log::info!(
-                "update: {} verified (sha256 {})",
-                dest.display(),
-                asset.sha256
-            );
-            updater::launch(kind, &dest, !switch)
-        });
+        let r = updater::download(&asset, &dest, &progress);
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = weak.upgrade() else { return };
             ui.set_upd_busy(false);
             ui.set_upd_progress(-1.0);
             match r {
-                Ok(()) if switch => {
-                    ui.set_upd_status(i18n::tr("The other edition's installer is open.").into());
-                }
                 Ok(()) => {
-                    log::info!("update: started {}, quitting", rel.tag);
-                    quit_app(&ui);
+                    log::info!(
+                        "update: {} verified (sha256 {})",
+                        dest.display(),
+                        asset.sha256
+                    );
+                    if auto && is_casting(&ui) {
+                        let v = rel.version.to_string();
+                        let t = trf!("Mirrow v{v} is ready. Open Settings › Updates.", v = v);
+                        ui.set_upd_status(t.clone().into());
+                        show_toast(&ui, t);
+                        return;
+                    }
+                    match updater::launch(kind, &dest, !switch) {
+                        Ok(()) if switch => {
+                            ui.set_upd_status(i18n::tr("The other edition's installer is open.").into());
+                        }
+                        Ok(()) => {
+                            log::info!("update: started {}, quitting", rel.tag);
+                            quit_app(&ui);
+                        }
+                        Err(e) => {
+                            log::warn!("update: {e}");
+                            ui.set_upd_status(trf!("Update failed: {e}", e = e).into());
+                        }
+                    }
                 }
                 Err(e) => {
                     log::warn!("update: {e}");

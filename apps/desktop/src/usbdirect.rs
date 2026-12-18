@@ -19,9 +19,9 @@ const DISPLAY: (u32, u32) = (3840, 2160);
 
 /// Why a listed device can't start (castmanager _NEED_MESSAGES, same text for tr_backend).
 const NEED: &[(&str, &str)] = &[
-    ("bind", "ZenLink Studio needs its driver on this device. Press Install ZenLink Studio driver in Settings > \
+    ("bind", "Mirrow Studio needs its driver on this device. Press Install Mirrow Studio driver in Settings > \
               Connection & Drivers, or switch to Apple Driver mode."),
-    ("package", "ZenLink Studio uses libusb-win32, which isn't on this PC. Install TikTok LIVE Studio's iOS driver \
+    ("package", "Mirrow Studio uses libusb-win32, which isn't on this PC. Install TikTok LIVE Studio's iOS driver \
                  or libusb-win32 once, or switch to Apple Driver mode."),
     ("removefilter", "A libusb0 filter is stacked on Apple's driver. Press Remove libusb0 filter in Settings > \
                       Connection & Drivers first."),

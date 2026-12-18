@@ -39,7 +39,8 @@ use crate::i18n;
 
 /// Inno Setup's AppId key: one "ZenLink" in Apps, old and new.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0E8C1A-5D3F-4E0A-9C2B-2E7A1F5D9A10}_is1";
-const EXE: &str = "ZenLink.exe";
+const EXE: &str = "Mirrow.exe";
+const LEGACY_EXE: &str = "ZenLink.exe";
 const NO_WINDOW: u32 = 0x0800_0000;
 /// The copy started with administrator rights (an install in Program Files).
 const ELEVATED_ARG: &str = "--setup-elevated";
@@ -109,7 +110,7 @@ pub fn run(m: Mode) -> i32 {
 }
 
 fn say(text: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
-    unsafe { MessageBoxW(None, &HSTRING::from(text), w!("ZenLink"), style) }
+    unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Mirrow"), style) }
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {
@@ -155,7 +156,7 @@ fn default_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join("Programs")
-        .join("ZenLink")
+        .join("Mirrow")
 }
 
 /// True when this exe is the installed copy (an update then runs the new Setup).
@@ -186,12 +187,12 @@ fn wait_until_closed(silent: bool, check: impl Fn() -> bool) -> Result<(), Strin
         if silent
             || say(
                 &i18n::tr(
-                    "ZenLink is still running. Quit it (tray icon > Quit), then click Retry.",
+                    "Mirrow is still running. Quit it (tray icon > Quit), then click Retry.",
                 ),
                 MB_RETRYCANCEL | MB_ICONWARNING,
             ) != IDRETRY
         {
-            return Err(i18n::tr("ZenLink is still running, so it was not changed."));
+            return Err(i18n::tr("Mirrow is still running, so it was not changed."));
         }
     }
     Ok(())
@@ -241,15 +242,24 @@ fn known_folder(id: &GUID) -> Option<PathBuf> {
     }
 }
 
+fn programs_root(hive: HKEY) -> Option<PathBuf> {
+    let programs = if hive == HKEY_LOCAL_MACHINE {
+        FOLDERID_CommonPrograms
+    } else {
+        FOLDERID_Programs
+    };
+    known_folder(&programs)
+}
+
 /// Start menu folder and desktop: the user's, or everyone's for an install in Program Files.
 fn shortcut_dirs(hive: HKEY) -> (Option<PathBuf>, Option<PathBuf>) {
-    let (programs, desktop) = if hive == HKEY_LOCAL_MACHINE {
-        (FOLDERID_CommonPrograms, FOLDERID_PublicDesktop)
+    let desktop = if hive == HKEY_LOCAL_MACHINE {
+        FOLDERID_PublicDesktop
     } else {
-        (FOLDERID_Programs, FOLDERID_Desktop)
+        FOLDERID_Desktop
     };
     (
-        known_folder(&programs).map(|p| p.join("ZenLink")),
+        programs_root(hive).map(|p| p.join("Mirrow")),
         known_folder(&desktop),
     )
 }
@@ -297,7 +307,7 @@ fn set_text(hive: HKEY, name: &str, text: &str) {
 fn write_apps_entry(hive: HKEY, dir: &Path, exe: &Path) {
     let _ = unsafe { RegDeleteTreeW(hive, &HSTRING::from(UNINSTALL_KEY)) };
     let exe_s = exe.display().to_string();
-    set_text(hive, "DisplayName", "ZenLink");
+    set_text(hive, "DisplayName", "Mirrow");
     set_text(hive, "DisplayVersion", env!("CARGO_PKG_VERSION"));
     set_text(hive, "Publisher", "Zenvy Zenshiro");
     set_text(hive, "DisplayIcon", &exe_s);
@@ -311,12 +321,12 @@ fn write_apps_entry(hive: HKEY, dir: &Path, exe: &Path) {
     set_text(
         hive,
         "URLInfoAbout",
-        "https://github.com/zenvyzenshiro/zenlink",
+        "https://github.com/phanhuynh2606/mirrow",
     );
     set_text(
         hive,
         "HelpLink",
-        "https://github.com/zenvyzenshiro/zenlink/issues",
+        "https://github.com/phanhuynh2606/mirrow/issues",
     );
     let kb = std::fs::metadata(exe).map(|m| m.len() / 1024).unwrap_or(0) as u32;
     for (name, v) in [("NoModify", 1u32), ("NoRepair", 1), ("EstimatedSize", kb)] {
@@ -358,15 +368,24 @@ fn remove_inno_files(dir: &Path, programs: Option<&Path>) {
         "unins000.msg",
         "install-manifest.txt",
         r"lang\id.po",
+        r"lang\vi.po",
+        r"lang\ja.po",
+        r"lang\zh_CN.po",
         r"lang\zenlink.pot",
         r"lang\README.md",
     ] {
         let _ = std::fs::remove_file(dir.join(f));
     }
     let _ = std::fs::remove_dir(dir.join("lang")); // only when empty
-                                                   // Inno's "Uninstall ZenLink" shortcut pointed at unins000.exe.
+                                                   // Inno's "Uninstall" shortcut pointed at unins000.exe.
     if let Some(p) = programs {
-        for n in ["Uninstall ZenLink.lnk", "Hapus ZenLink.lnk"] {
+        for n in [
+            "Uninstall Mirrow.lnk",
+            "Gỡ cài đặt Mirrow.lnk",
+            "Hapus Mirrow.lnk",
+            "Uninstall ZenLink.lnk",
+            "Hapus ZenLink.lnk",
+        ] {
             let _ = std::fs::remove_file(p.join(n));
         }
     }
@@ -387,13 +406,13 @@ fn install(silent: bool, relaunch: bool, elevated: bool) -> Result<i32, String> 
     if !silent && !elevated {
         let text = if first {
             trf!(
-                "Install ZenLink {v} on this PC?\n\nFolder: {dir}\nZenLink is added to the Start menu and the desktop.",
+                "Install Mirrow {v} on this PC?\n\nFolder: {dir}\nMirrow is added to the Start menu and the desktop.",
                 v = env!("CARGO_PKG_VERSION"),
                 dir = dir.display()
             )
         } else {
             trf!(
-                "Update ZenLink to {v}?\n\nFolder: {dir}\nYour settings are kept.",
+                "Update Mirrow to {v}?\n\nFolder: {dir}\nYour settings are kept.",
                 v = env!("CARGO_PKG_VERSION"),
                 dir = dir.display()
             )
@@ -402,8 +421,8 @@ fn install(silent: bool, relaunch: bool, elevated: bool) -> Result<i32, String> 
             return Ok(2);
         }
     }
-    // An in-app update: the old ZenLink quits right after starting this.
-    wait_until_closed(silent, || busy(&target))?;
+    // An in-app update: the old copy quits right after starting this.
+    wait_until_closed(silent, || busy(&target) || busy(&dir.join(LEGACY_EXE)))?;
     if let Err(e) = writable(&dir) {
         if e.kind() != std::io::ErrorKind::PermissionDenied || elevated {
             return Err(format!("{}: {e}", dir.display()));
@@ -424,8 +443,8 @@ fn install(silent: bool, relaunch: bool, elevated: bool) -> Result<i32, String> 
         remove_inno_files(&dir, programs.as_deref());
     }
     if !same_dir(&me, &target) {
-        let new = dir.join("ZenLink.exe.new");
-        let old = dir.join("ZenLink.exe.old");
+        let new = dir.join("Mirrow.exe.new");
+        let old = dir.join("Mirrow.exe.old");
         std::fs::copy(&me, &new).map_err(|e| format!("{}: {e}", new.display()))?;
         let _ = std::fs::remove_file(&old);
         if target.exists() {
@@ -437,17 +456,25 @@ fn install(silent: bool, relaunch: bool, elevated: bool) -> Result<i32, String> 
         }
         let _ = std::fs::remove_file(&old);
     }
+    let _ = std::fs::remove_file(dir.join(LEGACY_EXE));
+    let _ = std::fs::remove_file(dir.join("ZenLink.exe.old"));
     write_apps_entry(hive, &dir, &target);
+    if let Some(root) = programs_root(hive) {
+        let _ = std::fs::remove_dir_all(root.join("ZenLink"));
+    }
     if let Some(p) = &programs {
         let _ = std::fs::create_dir_all(p);
-        if let Err(e) = shortcut(&p.join("ZenLink.lnk"), &target) {
+        if let Err(e) = shortcut(&p.join("Mirrow.lnk"), &target) {
             log::warn!("setup: Start menu shortcut: {e}");
         }
     }
     // An update keeps the shortcuts the user has (or removed).
-    if first && !silent {
-        if let Some(d) = &desktop {
-            if let Err(e) = shortcut(&d.join("ZenLink.lnk"), &target) {
+    if let Some(d) = &desktop {
+        let legacy_lnk = d.join("ZenLink.lnk");
+        let replaced_legacy = legacy_lnk.exists();
+        let _ = std::fs::remove_file(&legacy_lnk);
+        if (first && !silent) || replaced_legacy {
+            if let Err(e) = shortcut(&d.join("Mirrow.lnk"), &target) {
                 log::warn!("setup: desktop shortcut: {e}");
             }
         }
@@ -475,7 +502,7 @@ fn uninstall(silent: bool, elevated: bool) -> Result<i32, String> {
     if !silent
         && !elevated
         && say(
-            &i18n::tr("Remove ZenLink from this PC?\n\nIts logs and downloaded tools are removed too; your settings stay."),
+            &i18n::tr("Remove Mirrow from this PC?\n\nIts logs and downloaded tools are removed too; your settings stay."),
             MB_YESNO | MB_ICONWARNING,
         ) != IDYES
     {
@@ -492,7 +519,7 @@ fn uninstall(silent: bool, elevated: bool) -> Result<i32, String> {
             let code = elevate(&args)?;
             if code == 0 && !silent {
                 say(
-                    &i18n::tr("ZenLink was removed."),
+                    &i18n::tr("Mirrow was removed."),
                     MB_OK | MB_ICONINFORMATION,
                 );
             }
@@ -509,7 +536,11 @@ fn uninstall(silent: bool, elevated: bool) -> Result<i32, String> {
     if let Some(p) = programs {
         let _ = std::fs::remove_dir_all(p);
     }
+    if let Some(root) = programs_root(hive) {
+        let _ = std::fs::remove_dir_all(root.join("ZenLink"));
+    }
     if let Some(d) = desktop {
+        let _ = std::fs::remove_file(d.join("Mirrow.lnk"));
         let _ = std::fs::remove_file(d.join("ZenLink.lnk"));
     }
     let _ = unsafe { RegDeleteTreeW(hive, &HSTRING::from(UNINSTALL_KEY)) };
@@ -518,8 +549,9 @@ fn uninstall(silent: bool, elevated: bool) -> Result<i32, String> {
     }
     // A running exe cannot delete itself: cmd does once this process has exited.
     let cmd = format!(
-        "/c ping -n 3 127.0.0.1 >nul & del /f /q \"{}\" \"{}\" & rmdir \"{}\"",
+        "/c ping -n 3 127.0.0.1 >nul & del /f /q \"{}\" \"{}\" \"{}\" & rmdir \"{}\"",
         me.display(),
+        dir.join("Mirrow.exe.old").display(),
         dir.join("ZenLink.exe.old").display(),
         dir.display()
     );
@@ -529,7 +561,7 @@ fn uninstall(silent: bool, elevated: bool) -> Result<i32, String> {
         .spawn();
     if !silent && !elevated {
         say(
-            &i18n::tr("ZenLink was removed."),
+            &i18n::tr("Mirrow was removed."),
             MB_OK | MB_ICONINFORMATION,
         );
     }
@@ -548,27 +580,27 @@ mod tests {
     fn setup_name_or_switch_installs_only_the_portable_build() {
         let none = args(&[]);
         assert_eq!(
-            parse("ZenLink-v2.5.14-Setup.exe", &none, true),
+            parse("Mirrow-v2.5.14-Setup.exe", &none, true),
             Some(Mode::Install {
                 silent: false,
                 relaunch: false,
                 elevated: false
             })
         );
-        assert!(parse("ZenLink-v2.5.14-Setup-Direct.exe", &none, true).is_some());
-        assert!(parse("ZenLink-v2.5.14-Setup-Direct (1).exe", &none, true).is_some());
-        assert_eq!(parse("ZenLink-v2.5.14-Setup.exe", &none, false), None);
-        assert_eq!(parse("ZenLink-v2.5.14-Portable.exe", &none, true), None);
-        assert_eq!(parse("ZenLink.exe", &none, true), None);
+        assert!(parse("Mirrow-v2.5.14-Setup-Direct.exe", &none, true).is_some());
+        assert!(parse("Mirrow-v2.5.14-Setup-Direct (1).exe", &none, true).is_some());
+        assert_eq!(parse("Mirrow-v2.5.14-Setup.exe", &none, false), None);
+        assert_eq!(parse("Mirrow-v2.5.14-Portable.exe", &none, true), None);
+        assert_eq!(parse("Mirrow.exe", &none, true), None);
         assert!(matches!(
-            parse("ZenLink.exe", &args(&["--install"]), true),
+            parse("Mirrow.exe", &args(&["--install"]), true),
             Some(Mode::Install { .. })
         ));
     }
 
     #[test]
     fn inno_update_switches_are_understood() {
-        // What ZenLink v2.5.1 to v2.5.14 pass to the Setup of an update.
+        // What Mirrow/ZenLink v2.5.1 to v2.5.14 pass to the Setup of an update.
         let a = args(&[
             "/SILENT",
             "/SP-",
@@ -578,7 +610,7 @@ mod tests {
             "/ZLRELAUNCH=1",
         ]);
         assert_eq!(
-            parse("ZenLink-v2.5.15-Setup.exe", &a, true),
+            parse("Mirrow-v2.5.15-Setup.exe", &a, true),
             Some(Mode::Install {
                 silent: true,
                 relaunch: true,
@@ -590,7 +622,7 @@ mod tests {
     #[test]
     fn uninstall_switch() {
         assert_eq!(
-            parse("ZenLink.exe", &args(&["--uninstall", "/SILENT"]), false),
+            parse("Mirrow.exe", &args(&["--uninstall", "/SILENT"]), false),
             Some(Mode::Uninstall {
                 silent: true,
                 elevated: false
@@ -601,8 +633,8 @@ mod tests {
     #[test]
     fn folders_compare_without_case_or_trailing_slash() {
         assert!(same_dir(
-            Path::new(r"C:\Users\a\AppData\Local\Programs\ZenLink\"),
-            Path::new(r"c:\users\a\appdata\local\programs\zenlink")
+            Path::new(r"C:\Users\a\AppData\Local\Programs\Mirrow\"),
+            Path::new(r"c:\users\a\appdata\local\programs\mirrow")
         ));
         assert!(!same_dir(Path::new(r"C:\a"), Path::new(r"C:\b")));
     }

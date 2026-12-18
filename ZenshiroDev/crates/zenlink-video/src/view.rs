@@ -365,7 +365,7 @@ fn create_capture_window(parent: HWND) -> isize {
         CreateWindowExW(
             WS_EX_NOACTIVATE,
             w!("ZenLinkCapture"),
-            w!("ZenLink Game Capture"),
+            w!("Mirrow Game Capture"),
             WS_POPUP | WS_VISIBLE,
             x,
             0,

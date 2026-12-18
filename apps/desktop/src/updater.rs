@@ -338,10 +338,43 @@ pub fn sha256_hex(data: &[u8]) -> Result<String, String> {
     h.hex()
 }
 
+/// True if `path` already exists with `a.size` and `a.sha256`.
+pub fn is_verified_file(path: &Path, a: &Asset) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if meta.len() != a.size {
+        return false;
+    }
+    let Ok(mut f) = std::fs::File::open(path) else {
+        return false;
+    };
+    let Ok(mut hash) = Sha256::new() else {
+        return false;
+    };
+    let mut buf = vec![0u8; 256 * 1024];
+    loop {
+        match std::io::Read::read(&mut f, &mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if hash.update(&buf[..n]).is_err() {
+                    return false;
+                }
+            }
+            Err(_) => return false,
+        }
+    }
+    hash.hex().is_ok_and(|got| got == a.sha256)
+}
+
 /// Downloads `a` to `dest` (through `dest.part`) and checks its size and
 /// SHA-256. `progress(done, total)` runs about every 100 ms. On any problem
 /// the partial file is removed and nothing is left at `dest`.
 pub fn download(a: &Asset, dest: &Path, progress: &dyn Fn(u64, u64)) -> Result<(), String> {
+    if is_verified_file(dest, a) {
+        progress(a.size, a.size);
+        return Ok(());
+    }
     let part = dest.with_extension("part");
     let result = (|| {
         let mut r = get(&a.url, "application/octet-stream")?;
@@ -540,6 +573,26 @@ mod tests {
         assert!(download(&a, &dest, &|_, _| {}).is_err());
         assert!(!dest.exists());
         assert!(!dest.with_extension("part").exists());
+    }
+
+    #[test]
+    fn download_reuses_already_verified_file() {
+        let dir = std::env::temp_dir().join("zl-update-verified-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("Mirrow-v2.5.19-Setup.exe");
+        let payload = b"mirrow-verified-installer";
+        std::fs::write(&dest, payload).unwrap();
+        let a = Asset {
+            name: "Mirrow-v2.5.19-Setup.exe".into(),
+            url: "http://example.invalid/unreachable.exe".into(),
+            size: payload.len() as u64,
+            sha256: sha256_hex(payload).unwrap(),
+        };
+        assert!(is_verified_file(&dest, &a));
+        let reported = std::cell::Cell::new((0u64, 0u64));
+        download(&a, &dest, &|done, total| reported.set((done, total))).unwrap();
+        assert_eq!(reported.get(), (payload.len() as u64, payload.len() as u64));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Real network: `cargo test --release -p zenlink-app -- --ignored
